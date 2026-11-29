@@ -12,17 +12,17 @@ Distilled workflows and benchmarks from the 15 open-source GitHub repositories f
 | 02 | `openai/whisper` (`faster-whisper`) | **Installed locally** | Word-level timestamps (`analyze_footage.py`) for captions & cut snapping |
 | 03 | `kajisho5/ffmpeg-skill` | **Installed locally** (`ffmpeg-skill`) | Deterministic FFmpeg cutting, probing, loudness, & export |
 | 04 | `ychol-kr/claude-ffmpeg-skill` | 404 (not found on GitHub) | Covered by `ffmpeg-skill` |
-| 05 | `kurbaltaev/ghost-editor` | 404 (not found on GitHub) | Covered by `talking-head-editor` |
+| 05 | `kurbaitaev/ghost-editor` | **Active (★911, MIT, Mac-only)** | 19 talking-head reel styles; Windows covered by `talking-head-presets.md` (20 presets) |
 | 06 | `agricidaniel/claude-shorts` | **Active (★510)** | 10-step longform-to-shortform clipper, 5-dim viral rubric, cursor tracking |
 | 07 | `cloudai-x/threejs-skills` | **Active (★4.3k)** | Three.js `r186` + R3F `9.8` + `WebGPURenderer`/TSL anti-hallucination APIs |
 | 08 | `impertio-studio/threejs-claude-skill-package` | 404 (not found on GitHub) | Covered by `ai-animation-styles` + `remotion` |
-| 09 | `iart-ai/motion-skills` | **Active (★2.1k)** | 56 modular skills across 19 packs (Manim, WebGL, safe areas, true loops) |
+| 09 | `iart-ai/motion-skills` | **Active (★2.3k, MIT)** | 56 modular skills across 19 packs (Manim, WebGL, safe areas, true loops, screenshot self-verify) |
 | 10 | `Barty-Bart/motion-graphics` | **Active (★1.5k)** | Single-job skills: `motion-broll`, `object-separation`, `explainer-engaging` (one-take) |
 | 11 | `mattypark/Motion-graphics-skill` | **Active (★141)** | Local Canvas/SVG/Three.js/GSAP director + talking-head editor |
 | 12 | `LPengYang/MotionClone` | **Active (★569, ICLR 2025)** | Training-free motion cloning via sparse temporal attention guidance |
 | 13 | `Bujiazi/MotionClone` | Duplicate of #12 (`LPengYang/MotionClone`) | Same ICLR 2025 MotionClone paper |
-| 14 | `heygen-com/hyperframes` | **Installed / Hubbed** (`ai-video-generation-hub`) | HTML/CSS/GSAP multi-track timeline renderer (note: ~23 min for 15s brief) |
-| 15 | `zhuyansen/awesome-claude-video-skills` | **Active (★2.6k)** | 16 end-to-end timed benchmarks & security-graded catalog (`agentskillshub.top`) |
+| 14 | `heygen-com/hyperframes` | **Active (★92k, Apache-2.0)** | HTML/CSS/JS/GSAP deterministic MP4 renderer (no React required; CLI & Studio app; ~23 min/15s brief) |
+| 15 | `zhuyansen/awesome-claude-video-skills` | **Active (★3k)** | 570 security-graded AI video repos & 16 end-to-end timed benchmarks (`agentskillshub.top`) |
 | 16 | `Leonxlnx/earshot` | **Installed (MCP)** | Local audio/foley studio (922 designs, 252 film SFX bank, 20 MCP tools, MIT) |
 | 17 | `Bodila51/opus-sound-layer` + `Openverse API` | **Reference / Zero-Key** | 1,139 CC0 recordings (`opus-sound-layer`) + 5.2M+ CC audio search (`api.openverse.org/v1/audio/`, no key) |
 
