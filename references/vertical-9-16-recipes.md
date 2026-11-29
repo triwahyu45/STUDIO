@@ -100,3 +100,14 @@ To eliminate Canvas 2D font distortion and thick stroke artifacting, use real DO
 
 ### Separate 4:5 Instagram Feed Cover (`cover.png`)
 - Always generate a dedicated `cover.png` alongside the 9:16 video with a **centered 4:5 safe crop box** (max **2-line headline** + centered 3D hero character) so the thumbnail never crops awkwardly on Instagram profile grids.
+
+---
+
+## 5. Verified 9:16 Educational Explainer Pipeline (Breathable VO + Deterministic Canvas2D)
+
+End-to-end local recipe for 45–60s Indonesian tech/coding explainers (TikTok/Reels/Shorts):
+
+1. **Breathable Script (~95–110 Words):** Structure into 6–7 visual scenes (Hook -> Problem -> Visual Analogy -> Solution -> Working Analogy -> Syntax-Highlighted Code Comparison -> CTA). Avoid cramming 150+ words.
+2. **Natural VO & Canonical Alignment (`SONIC`):** Synthesize per-thought segments via HeyGen v3 (`language: "id"`, inline `[excited]`/`[happy]` tags) or Gemini TTS, stitch with `0.35s` intra-scene and `0.60–0.65s` inter-scene pauses, pre-level Dry VO (`highpass=f=75,loudnorm=I=-14:TP=-1.5:LRA=5`), extract word timestamps via `faster-whisper`, normalize ASR typos against the canonical script, and export `words_data.js`.
+3. **VO-Dominant Mix (`SONIC`):** Batch-generate SFX via `earshot make --spec sfx_spec.json -o ./sfx` + upbeat lo-fi NumPy BGM (`volume=0.075` + `sidechaincompress`), place subtle SFX (`-17` to `-10 dB`, ambient `-24 dB`), and master to `-14 LUFS` (`LRA 2–5 LU`).
+4. **Deterministic Canvas2D + Pre-Final Visual QA:** Drive `index.html` strictly via stateless `window.renderFrame(t)` (`1080x1920`, offline fonts, 9:16 safe margins, kinetic active-word subtitle pill). Render an 8-frame `contact_sheet.jpg` (`--preview`) and visually inspect via `read_file` before running the 6-worker Playwright render + FFmpeg H.264/AAC mux + `ffprobe`/`ebur128` verification.
