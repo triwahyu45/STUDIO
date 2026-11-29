@@ -62,3 +62,22 @@ Production design tokens and SVG/Canvas/Remotion component recipes for 9:16 (108
 | **PIKSEL** | 16-bit SNES RPG screen (`#1E1B4B`) | Bg `#1E1B4B`, Box `#0F172A`, Gold `#FACC15`, Pixel `#FFFFFF` | Crisp `image-rendering: pixelated` pixel font + RPG dialogue box + `A LANJUT` / `B LEWATI` buttons |
 | **MABAR** | Bright sky-blue gacha game (`#38BDF8`) | Bg `#38BDF8`, Card `#FFFFFF`, Gold `#FACC15`, Ink `#09090B` | Stacked gacha pull notification cards + blocky voxel/Minecraft-style gamer avatar + `10x!` badge |
 | **PETA** | Vintage atlas cream/seafoam (`#E2ECE9`) | Ocean `#E2ECE9`, Land `#F5D061`, Route `#EF4444`, Ink `#1E293B` | SVG GeoJSON/island polygons + animated dashed biogeography line (`stroke-dashoffset`) + map pins |
+
+---
+
+## 6. 10 Kinetic Text Animation Vocabulary (Prompt & Remotion Quick Reference)
+
+Use these exact effect names when directing or coding kinetic typography:
+
+| # | Name | Visual Behavior | Remotion / CSS Implementation Hint |
+| :--- | :--- | :--- | :--- |
+| 1 | **Typewriter** | Characters appear one by one | `text.slice(0, Math.floor(frame / speed))` + blinking cursor |
+| 2 | **Tracking** | Letter spacing expands smoothly | Animate `letterSpacing` (`0em -> 0.18em`) with ease-out |
+| 3 | **Letter wave** | Per-character sine bounce wave | Split chars, `translateY(Math.sin(frame * 0.25 + i * 0.5) * amp)` |
+| 4 | **Mask reveal** | Words rise cleanly from behind a baseline clip | Wrapper `overflow: hidden`, inner `translateY(100% -> 0%)` |
+| 5 | **Highlighter wipe** | Marker highlight sweeps behind key words | Background rect `scaleX(0 -> 1)` with `transformOrigin: 'left'` |
+| 6 | **Blur-in** | Defocused text sharpens into focus | `filter: blur(12px -> 0px)` + `opacity: 0 -> 1` |
+| 7 | **Counting** | Numbers roll/count up to target metric | `Math.round(interpolate(progress, [0, 1], [0, target]))` + `tabular-nums` |
+| 8 | **Spring pop** | Text pops in with elastic overshoot | `spring({ frame, fps, config: { damping: 12, stiffness: 180 } })` on `scale` |
+| 9 | **Text morph** | One word smoothly transforms into another | Cross-blur / SVG morph or staggered char swap between `wordA` and `wordB` |
+| 10 | **Scramble** | Random glyphs decode and lock left-to-right | Replace unlocked indices with random charset until `i < progress * len` |
