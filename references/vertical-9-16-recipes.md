@@ -123,3 +123,16 @@ End-to-end local recipe for 45–60s Indonesian tech/coding explainers (TikTok/R
 - **Anti-Jedag-Jedug & 2D-vs-3D Separation**:
   - On emotional/dark aesthetic tracks, breathe on **phrases and bars**, not mechanical zoom-pumping on every quarter-note kick (`beat` zoom coupling `0.000–0.008` during calm holds).
   - Keep 2D illustrations/lyrics calm and readable on a flat 2D plane during reading holds, reserving 3D camera motion strictly for transitions or real 3D geometry.
+
+---
+
+## 7. Multi-Platform Resolution, FPS & Bitrate Matrix (`media_prep.py export --platform <name>`)
+
+| Platform (`--platform`) | Resolution | FPS (CFR) | H.264 Level | Max Bitrate | GOP | Audio (48kHz) | Note |
+| :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- |
+| **`tiktok`** | `1080×1920` (9:16) | `60` | High L4.2 | `15 Mbps` | `120` (2s) | AAC `256k` | Keep `< 72 MB` on Android app; `aq-mode=3` + `+faststart` |
+| **`reels`** (IG Reels) | `1080×1920` (9:16) | `30` / `60` | High L4.2 | `10 Mbps` | `120` (2s) | AAC `192k` | Avoid >15 Mbps so IG server doesn't crush bitrate; min `720×1280` |
+| **`shorts`** (YT Shorts) | `1080×1920` (9:16) | `60` | High L4.2 | `15 Mbps` | `30` (½ fps) | AAC `256k` | YT Shorts caps playback at `1080p` (4K vertical adds no quality) |
+| **`yt-1080`** | `1920×1080` (16:9) | `60` | High L4.2 | `15 Mbps` | `30` | AAC `320k` | Standard 1080p60 SDR (`bt709`) |
+| **`yt-1440`** | `2560×1440` (16:9) | `60` | High L5.1 | `28 Mbps` | `30` | AAC `320k` | Triggers YouTube's higher-bitrate **VP9/AV1** tier |
+| **`yt-4k`** | `3840×2160` (16:9) | `60` | High L5.2 | `65 Mbps` | `30` | AAC `320k` | 4K60 SDR (`53–68 Mbps` recommended by YouTube) |

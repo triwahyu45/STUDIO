@@ -178,25 +178,99 @@ def probe_media(path: Path, with_loudness: bool = False, with_cuts: bool = False
     return out
 
 
-def export_tiktok_hd(
+PLATFORM_PRESETS: dict[str, dict[str, Any]] = {
+    "tiktok": {
+        "width": 1080,
+        "height": 1920,
+        "fps": 60,
+        "level": "4.2",
+        "maxrate": "15M",
+        "bufsize": "24M",
+        "gop": 120,
+        "audio_bitrate": "256k",
+        "max_mb": 72.0,
+    },
+    "reels": {
+        "width": 1080,
+        "height": 1920,
+        "fps": 60,
+        "level": "4.2",
+        "maxrate": "10M",
+        "bufsize": "18M",
+        "gop": 120,
+        "audio_bitrate": "192k",
+        "max_mb": 100.0,
+    },
+    "shorts": {
+        "width": 1080,
+        "height": 1920,
+        "fps": 60,
+        "level": "4.2",
+        "maxrate": "15M",
+        "bufsize": "24M",
+        "gop": 30,
+        "audio_bitrate": "256k",
+        "max_mb": 500.0,
+    },
+    "yt-1080": {
+        "width": 1920,
+        "height": 1080,
+        "fps": 60,
+        "level": "4.2",
+        "maxrate": "15M",
+        "bufsize": "24M",
+        "gop": 30,
+        "audio_bitrate": "320k",
+        "max_mb": 4096.0,
+    },
+    "yt-1440": {
+        "width": 2560,
+        "height": 1440,
+        "fps": 60,
+        "level": "5.1",
+        "maxrate": "28M",
+        "bufsize": "42M",
+        "gop": 30,
+        "audio_bitrate": "320k",
+        "max_mb": 8192.0,
+    },
+    "yt-4k": {
+        "width": 3840,
+        "height": 2160,
+        "fps": 60,
+        "level": "5.2",
+        "maxrate": "65M",
+        "bufsize": "96M",
+        "gop": 30,
+        "audio_bitrate": "320k",
+        "max_mb": 16384.0,
+    },
+}
+
+
+def export_platform(
     input_path: Path,
     output_path: Path,
+    platform: str = "tiktok",
     preset: str = "slow",
     crf: int = 15,
     sharpen: bool = True,
 ) -> dict[str, Any]:
+    spec = PLATFORM_PRESETS[platform]
     info = probe_media(input_path)
     v = info.get("video") or {}
     in_fps = float(v.get("fps") or 60.0)
-    high_fps = in_fps >= 100.0
+    target_fps = int(spec["fps"])
+    high_fps = in_fps >= 100.0 and target_fps == 60
+    w, h = int(spec["width"]), int(spec["height"])
 
     vf_parts: list[str] = []
     if high_fps:
         vf_parts.extend(["tmix=frames=2:weights='2 1'", "select='not(mod(n,2))'", "setpts=N/60/TB"])
     vf_parts.extend(
         [
-            "scale=1080:1920:flags=lanczos:force_original_aspect_ratio=decrease",
-            "pad=1080:1920:(ow-iw)/2:(oh-ih)/2:black",
+            f"scale={w}:{h}:flags=lanczos:force_original_aspect_ratio=decrease",
+            f"pad={w}:{h}:(ow-iw)/2:(oh-ih)/2:black",
             "setsar=1:1",
         ]
     )
@@ -229,7 +303,7 @@ def export_tiktok_hd(
         "-vf",
         ",".join(vf_parts),
         "-r",
-        "60",
+        str(target_fps),
         "-fps_mode",
         "cfr",
         "-c:v",
@@ -239,17 +313,17 @@ def export_tiktok_hd(
         "-crf",
         str(crf),
         "-maxrate",
-        "15M",
+        spec["maxrate"],
         "-bufsize",
-        "24M",
+        spec["bufsize"],
         "-profile:v",
         "high",
         "-level:v",
-        "4.2",
+        spec["level"],
         "-g",
-        "120",
+        str(spec["gop"]),
         "-keyint_min",
-        "120",
+        str(spec["gop"]),
         "-sc_threshold",
         "0",
         "-bf",
@@ -267,7 +341,7 @@ def export_tiktok_hd(
         "-c:a",
         "aac",
         "-b:a",
-        "256k",
+        spec["audio_bitrate"],
         "-ar",
         "48000",
         "-ac",
@@ -280,8 +354,21 @@ def export_tiktok_hd(
     ]
     enc = _run(cmd, timeout=600)
     if enc.returncode != 0:
-        raise RuntimeError(f"FFmpeg TikTok export failed: {(enc.stderr or enc.stdout).strip()[:400]}")
-    return probe_media(output_path, with_loudness=bool(info.get("audio")))
+        raise RuntimeError(f"FFmpeg {platform} export failed: {(enc.stderr or enc.stdout).strip()[:400]}")
+    res = probe_media(output_path, with_loudness=bool(info.get("audio")))
+    res["platform"] = platform
+    res["within_platform_cap"] = res["size_mb"] <= float(spec["max_mb"])
+    return res
+
+
+def export_tiktok_hd(
+    input_path: Path,
+    output_path: Path,
+    preset: str = "slow",
+    crf: int = 15,
+    sharpen: bool = True,
+) -> dict[str, Any]:
+    return export_platform(input_path, output_path, platform="tiktok", preset=preset, crf=crf, sharpen=sharpen)
 
 
 def dissect_reference(
@@ -435,6 +522,14 @@ def main() -> int:
     p_tt.add_argument("--crf", type=int, default=15)
     p_tt.add_argument("--no-sharpen", action="store_true")
 
+    p_exp = sub.add_parser("export", help="Export platform-matched MP4 (tiktok|reels|shorts|yt-1080|yt-1440|yt-4k).")
+    p_exp.add_argument("input")
+    p_exp.add_argument("output")
+    p_exp.add_argument("--platform", choices=sorted(PLATFORM_PRESETS.keys()), default="tiktok")
+    p_exp.add_argument("--preset", default="slow")
+    p_exp.add_argument("--crf", type=int, default=15)
+    p_exp.add_argument("--no-sharpen", action="store_true")
+
     p_dis = sub.add_parser("dissect", help="One-shot reference video probe, contact sheet, and keyframes.")
     p_dis.add_argument("input")
     p_dis.add_argument("--outdir", default="./ref_audit")
@@ -453,6 +548,15 @@ def main() -> int:
         out = export_tiktok_hd(
             Path(args.input),
             Path(args.output),
+            preset=args.preset,
+            crf=args.crf,
+            sharpen=not args.no_sharpen,
+        )
+    elif args.cmd == "export":
+        out = export_platform(
+            Path(args.input),
+            Path(args.output),
+            platform=args.platform,
             preset=args.preset,
             crf=args.crf,
             sharpen=not args.no_sharpen,
