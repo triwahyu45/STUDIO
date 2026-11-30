@@ -111,3 +111,15 @@ End-to-end local recipe for 45–60s Indonesian tech/coding explainers (TikTok/R
 2. **Natural VO & Canonical Alignment (`SONIC`):** Synthesize per-thought segments via HeyGen v3 (`language: "id"`, inline `[excited]`/`[happy]` tags) or Gemini TTS, stitch with `0.35s` intra-scene and `0.60–0.65s` inter-scene pauses, pre-level Dry VO (`highpass=f=75,loudnorm=I=-14:TP=-1.5:LRA=5`), extract word timestamps via `faster-whisper`, normalize ASR typos against the canonical script, and export `words_data.js`.
 3. **VO-Dominant Mix (`SONIC`):** Batch-generate SFX via `earshot make --spec sfx_spec.json -o ./sfx` + upbeat lo-fi NumPy BGM (`volume=0.075` + `sidechaincompress`), place subtle SFX (`-17` to `-10 dB`, ambient `-24 dB`), and master to `-14 LUFS` (`LRA 2–5 LU`).
 4. **Deterministic Canvas2D + Pre-Final Visual QA:** Drive `index.html` strictly via stateless `window.renderFrame(t)` (`1080x1920`, offline fonts, 9:16 safe margins, kinetic active-word subtitle pill). Render an 8-frame `contact_sheet.jpg` (`--preview`) and visually inspect via `read_file` before running the 6-worker Playwright render + FFmpeg H.264/AAC mux + `ffprobe`/`ebur128` verification.
+
+---
+
+## 6. TikTok HD 60fps Anti-Burik Delivery & Anti-Jedag-Jedug Discipline
+
+- **TikTok HD 60fps Ingest Sweet Spot (Prevents Server Fallback Re-Encode & Dark Blocking)**:
+  - Convert high-FPS masters (`120fps` -> `60fps` CFR) with optical 2:1 shutter blending (`tmix=frames=2:weights='2 1',select='not(mod(n,2))',setpts=N/60/TB`) + subtle micro-sharpening (`unsharp=3:3:0.32:3:3:0.0`) for crisp thin typography.
+  - Encode strictly as **`libx264` High Profile Level 4.2** (`-crf 15 -maxrate 15M -bufsize 24M`, `SAR 1:1`, `bt709` color metadata, 2s GOP `-g 120 -keyint_min 120 -sc_threshold 0 -bf 2`, `-movflags +faststart`) keeping final size **`< 72 MB`** for Android HD upload.
+  - Protect dark/OLED scenes (`#000000` backgrounds) with `-x264-params "aq-mode=3:aq-strength=1.1:deblock=-1,-1:psy-rd=1.05,0.10"` so gradients and subtle glows never crush into gray macroblocks.
+- **Anti-Jedag-Jedug & 2D-vs-3D Separation**:
+  - On emotional/dark aesthetic tracks, breathe on **phrases and bars**, not mechanical zoom-pumping on every quarter-note kick (`beat` zoom coupling `0.000–0.008` during calm holds).
+  - Keep 2D illustrations/lyrics calm and readable on a flat 2D plane during reading holds, reserving 3D camera motion strictly for transitions or real 3D geometry.
