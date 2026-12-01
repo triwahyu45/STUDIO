@@ -21,6 +21,7 @@ Complete, 100% free local code-driven video production suite (FFmpeg, `faster-wh
 | **Open-Source Video Tooling & Benchmarks** | [`references/open-source-video-stack.md`](references/open-source-video-stack.md) | 15-repo stack (`claude-shorts`, `threejs-skills`, `OpenMontage`, `MotionClone`, `Barty-Bart`, render speed benchmarks) |
 | **Audio, TTS & `-14 LUFS` Mastering** | Delegate to **`SONIC`** + [`references/3d-kinematics-engine.md`](references/3d-kinematics-engine.md) + [`references/vertical-9-16-recipes.md`](references/vertical-9-16-recipes.md) | Multi-provider TTS, `earshot`/Openverse SFX, sidechain BGM ducking, `-14 LUFS`, & 9:16 web kinematics |
 | **Remotion, Cartoon 3D Shorts & Sketch-to-3D** | [`references/remotion-and-story-shorts.md`](references/remotion-and-story-shorts.md) | React/Three.js Remotion compositions (`1080x1920` / `--scale 1.3333`), 45–70s `words.json` synced story shorts, & marker sketch reveals |
+| **Code-Driven `renderAt(t)` Motion (`staryone/motlab`)** | [`references/motlab-canvas-engine.md`](references/motlab-canvas-engine.md) | Deterministic `renderAt(t)` HTML Canvas2D + Playwright-to-FFmpeg 60fps pipeline, zero-`shadowBlur` flat offsets, `kinetic-reel` 9:16 safe zones & zoom curves |
 
 ---
 
