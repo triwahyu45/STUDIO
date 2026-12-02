@@ -103,3 +103,25 @@ Mix transitions continuously; never stack generic full-screen flips back-to-back
    - **0 JS runtime errors** (`pageerror` empty).
    - **Center-50%×50% Motion Continuity** (`10fps` & `30fps`): Measure `near_static %` specifically on the **center 50%×50% crop** so ambient background motion cannot mask a frozen hero subject (`mean_diff > 1.0`, `near_static < 12%`, `mean_jerk < 1.0` at 30fps).
    - Extract `6fps` transition contact sheets from the final `.mp4` covering complex cuts/handoffs and inspect visually before delivery.
+
+---
+
+## 7. AE-to-Web Replication Guardrails (Verified A/B Audit Rules)
+
+When replicating an existing After Effects / Premiere video 1:1 in pure web (`Canvas2D` / `WebGL` / `CSS 3D`):
+
+1. **FFT Audio Cross-Correlation for Exact Lip-Sync (`±0.005s`)**:
+   - Never guess embedded footage start offsets by eye. Dump both master audio and embedded clip audio to `8kHz` mono `s16le` PCM and run NumPy FFT cross-correlation (`irfft(rfft(ref) * conj(rfft(clip)))`) to compute exact `offset_s` (`t_vid = t - offset_s`).
+   - Pre-extract deterministic JPEG frames from the embedded video at target FPS so `renderAt(t)` renders exact frames with zero `<video>` seek lag.
+2. **Adaptive In-Canvas Shutter-Angle Accumulation (Zero Stepped Ghosting)**:
+   - Never fake fast motion blur with discrete alpha-stamped sprite copies (creates stepped text ghosting).
+   - Alongside FFmpeg `4x`/`6x` `tmix`, use an offscreen canvas buffer to accumulate `5` subframes (`±0.016s`) on whip-pans (`camSpeed > 180 px/s`) and `11` subframes (`±0.022s`) on rapid drops using exact running average (`globalAlpha = 1 / (s + 1)`).
+3. **Multi-Depth Z-Parallax + Velocity Banking + Background DoF**:
+   - Separate board layers by Z-height (`z = 0` background with subtle `blur()` DoF on tight zooms, `z = 14..26` mid papers/text, `z = 44+` foreground hero cards/Polaroids) and drive subtle perspective skew + Z-parallax from camera velocity (`vx, vy`) so pans feel 3D rather than 2D-flat.
+4. **Feathered Radial Masks & Real Organic Overlay Assets**:
+   - Never use hard `ctx.clip()` circles for AE feathered iris reveals—composite a radial black gradient mask with `~60–75px` feather.
+   - Prefer real organic overlay footage (e.g., film burns/light leaks aligned by peak-brightness frame via `screen` blend + tint) over synthetic radial gradients whenever source assets are available.
+5. **AE Blur-In Text Animator**:
+   - Combine `opacity (0 -> 1)`, leading-edge `blur(5.5px -> 0px)`, and micro-slide (`5px -> 0px`) per character instead of bare opacity fades.
+6. **Pixel-Measured Geometry & Labeled A/B Delivery**:
+   - Measure exact reference radii, bounding boxes, and wood/texture orientations from reference frames via NumPy/Pillow before final render; always verify via a labeled `hstack` A/B side-by-side comparison (`ORIGINAL` vs `WEB REPLICA`).
