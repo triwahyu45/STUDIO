@@ -33,3 +33,26 @@ Every scene is a standalone HTML page exposing `window.renderAt(t)` (where `t` i
 - **Silky 60fps Interpolated Cursor & Circular Rotary Knob Gesture**:
   - Linearly interpolate cursor `(cx, cy)` between `floor(fFloat)` and `ceil(fFloat)` with smooth fade-in/out windows around interactions (never snap to 18fps `Math.round`).
   - For rotary knobs/potentiometers, drag in a true 270° clockwise circular arc (`135°` bottom-left → `270°` top-center → `405°` bottom-right) during capture and overlay a subtle matching sky-blue swept arc guide during rotation.
+
+---
+
+## 6. HyperFrames Pattern (`heygen-com/hyperframes`, Apache 2.0 — HTML + GSAP Timeline)
+
+Declarative HTML + GSAP alternative to React/Remotion for fast UI/SaaS motion, explainers, and kinetic typography without framework boilerplate:
+- **Declarative HTML Track Markup**:
+  - Root container: `<div id="root" data-composition-id="demo" data-width="1920" data-height="1080">`
+  - Timed layers/clips: `class="clip" data-start="1.0" data-duration="4.0" data-track-index="1"` (works natively on `<video>`, `<audio>`, `<div>`, `<svg>`, and text layers).
+- **GSAP Deterministic Playhead Contract**:
+  - Author motion with paused GSAP timelines (`const tl = gsap.timeline({ paused: true })`) using labels, `stagger` (`from: "start"|"end"|"center"`), `CustomEase` / `power4.out` / `back.out`, and SVG DrawSVG/Morph.
+  - Register on `window.__timelines[compositionId] = tl` so the headless Chrome `BeginFrame` engine (or Playwright `tl.time(t)`) seeks deterministically with zero wall-clock drift.
+- **CLI Workflow**: `npx hyperframes init` -> `npx hyperframes preview` -> `npx hyperframes lint` -> `npx hyperframes render --output out.mp4` (`doctor` for env checks; `@hyperframes/studio` for browser scrubber).
+
+---
+
+## 7. Web Video Engine Decision Matrix (Motlab vs HyperFrames vs Remotion)
+
+| Engine | Core Stack | Best Used For |
+| :--- | :--- | :--- |
+| **Motlab (`renderAt(t)`) + WebGL2/Three.js** | Pure JS/Canvas2D/SVG/WebGL2 + Playwright + FFmpeg `4x`/`6x` `tmix` | AE-grade kinetic MV/PMV, 3D camera chains (`evalCamChain`), optical shaders (DOF/halation/OLED), pixel-exact procedural/ASCII cinema, subframe RSMB |
+| **HyperFrames** | Declarative HTML (`data-start`/`data-track-index`) + **GSAP Timeline** | Fast AI-authored UI/SaaS explainers, kinetic typography, multi-track HTML/CSS/video clips with zero React overhead & Apache-2.0 license |
+| **Remotion** | React + TS (`useCurrentFrame()`, `spring()`, `interpolate()`, `@remotion/three`) | Reusable data-driven templates (`inputProps` JSON batching 100+ variants), `@remotion/transitions`, `@remotion/captions`, & interactive Studio scrubber |
