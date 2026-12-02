@@ -116,12 +116,15 @@ When replicating an existing After Effects / Premiere video 1:1 in pure web (`Ca
 2. **Adaptive In-Canvas Shutter-Angle Accumulation (Zero Stepped Ghosting)**:
    - Never fake fast motion blur with discrete alpha-stamped sprite copies (creates stepped text ghosting).
    - Alongside FFmpeg `4x`/`6x` `tmix`, use an offscreen canvas buffer to accumulate `5` subframes (`±0.016s`) on whip-pans (`camSpeed > 180 px/s`) and `11` subframes (`±0.022s`) on rapid drops using exact running average (`globalAlpha = 1 / (s + 1)`).
-3. **Multi-Depth Z-Parallax + Velocity Banking + Background DoF**:
-   - Separate board layers by Z-height (`z = 0` background with subtle `blur()` DoF on tight zooms, `z = 14..26` mid papers/text, `z = 44+` foreground hero cards/Polaroids) and drive subtle perspective skew + Z-parallax from camera velocity (`vx, vy`) so pans feel 3D rather than 2D-flat.
-4. **Feathered Radial Masks & Real Organic Overlay Assets**:
-   - Never use hard `ctx.clip()` circles for AE feathered iris reveals—composite a radial black gradient mask with `~60–75px` feather.
-   - Prefer real organic overlay footage (e.g., film burns/light leaks aligned by peak-brightness frame via `screen` blend + tint) over synthetic radial gradients whenever source assets are available.
-5. **AE Blur-In Text Animator**:
-   - Combine `opacity (0 -> 1)`, leading-edge `blur(5.5px -> 0px)`, and micro-slide (`5px -> 0px`) per character instead of bare opacity fades.
-6. **Pixel-Measured Geometry & Labeled A/B Delivery**:
-   - Measure exact reference radii, bounding boxes, and wood/texture orientations from reference frames via NumPy/Pillow before final render; always verify via a labeled `hstack` A/B side-by-side comparison (`ORIGINAL` vs `WEB REPLICA`).
+3. **Pinned-Board Three.js 3D + Single `PerspectiveCamera` (Zero Swimming Objects & Zero Stop-Start)**:
+   - Never fake 3D camera pans by shifting Canvas2D layers independently (makes pinned objects "swim" over the board) or using piecewise zero-velocity waypoints (creates stop-start PowerPoint feel).
+   - Pin all assets rigidly in 3D world space (`Three.js` `PlaneGeometry` with pre-baked shadows at `z = 0..16`, `D0 = (H/2) / tan(FOV/2)` for pixel-1:1 framing at `zoom = 1.0`) and animate **ONLY 1 `THREE.PerspectiveCamera`** along a C1/C2 continuous curve (tracked from reference video via OpenCV `SIFT + estimateAffinePartial2D(RANSAC)` + zero-phase Gaussian smooth + Catmull-Rom interpolation, or `evalCamChain` with `65%–84%` overlap).
+4. **Fast 4-Worker Parallel GPU JPEG Pipeline (`9x` Speedup)**:
+   - Never capture lossless `page.screenshot(type="png")` serially in 1 tab (~1.4 fps).
+   - Shard frames across `4` parallel `ProcessPoolExecutor` headless Chromium workers launched with GPU flags (`--use-gl=angle --use-angle=d3d11 --enable-webgl --ignore-gpu-blocklist`), capture `jpeg (quality=94)` piped into FFmpeg `tmix=frames=3:weights='1 2 1',select='not(mod(n\,3))'` for real optical shutter motion blur, then lossless `-f concat -c copy` + audio mux (**~90s** for `39s @ 30fps × 3 subframes` = `3,510` 1080×1920 frames).
+5. **Feathered Radial Masks, Real Organic Overlays & AE Blur-In Text**:
+   - Never use hard `ctx.clip()` circles for AE feathered iris reveals—composite a radial black gradient mask (`~68px` feather).
+   - Prefer real organic overlay footage (e.g., film burns aligned by peak-brightness frame via `screen` blend + tint) over synthetic gradients, and reveal text with `opacity + blur(4.5px -> 0) + micro-slide`.
+6. **Clean Editorial Side-by-Side & Mandatory Post-Render Final-MP4 Audit**:
+   - Never slap neon/boxy pill overlays on top of comparison videos. Stack a **separate `48px` pure `#000000` header bar** above the `hstack` (`AE Original` | `Web Replica` in minimalist white type + `1px` subtle center divider) so zero pixels of the video are obscured.
+   - **Mandatory Post-Render Audit (Before Delivery)**: Never stop at pre-render still frames. Always (a) extract & visually inspect actual frames from the **final encoded Side-by-Side MP4** to verify labels, framing, and alignment, AND (b) run Center-50% `mean_diff` / `near_static_pct` / `mean_jerk` comparison against the original AE MP4 (`web mean_jerk <= ae mean_jerk`, `near_static < 12%`) alongside `media_prep.py probe --loudness`.
