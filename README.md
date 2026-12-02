@@ -46,7 +46,7 @@ git clone https://github.com/triwahyu45/STUDIO.git ~/.claude/skills/STUDIO
 - `SKILL.md` — Router, non-negotiable production rules, & Self-Audit Gate
 - `scripts/analyze_footage.py` — Silence & viral clip scoring analyzer
 - `scripts/media_prep.py` — Media probe, TikTok/Reels/Shorts/YouTube HD exporter, contact-sheet dissector, & SSIM A/B comparator
-- `references/` — `talking-head-presets.md`, `mograph-24-styles.md`, `motion3d-19-styles.md`, `video-director-pipeline.md`, `rea-video-forensics.md`, `3d-kinematics-engine.md`, `vertical-9-16-recipes.md`, `remotion-and-story-shorts.md`, `open-source-video-stack.md`, `motlab-canvas-engine.md`, `ae-kinetic-mv-rig.md`, `ascii-glyph-cinema.md`
+- `references/` — `talking-head-presets.md`, `mograph-24-styles.md`, `motion3d-19-styles.md`, `video-director-pipeline.md`, `rea-video-forensics.md`, `3d-kinematics-engine.md`, `vertical-9-16-recipes.md`, `remotion-and-story-shorts.md`, `open-source-video-stack.md`, `motlab-canvas-engine.md`, `ae-kinetic-mv-rig.md`, `ascii-glyph-cinema.md`, `ae-pr-to-web-translation.md`
 
 ## When to Trigger / Search Keywords
 

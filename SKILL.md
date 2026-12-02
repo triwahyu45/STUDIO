@@ -24,6 +24,7 @@ Complete, 100% free local code-driven video production suite (FFmpeg, `faster-wh
 | **Code-Driven `renderAt(t)` Motion (`staryone/motlab`)** | [`references/motlab-canvas-engine.md`](references/motlab-canvas-engine.md) | Deterministic `renderAt(t)` HTML Canvas2D + Playwright-to-FFmpeg 60fps pipeline, zero-`shadowBlur` flat offsets, `kinetic-reel` 9:16 safe zones & zoom curves |
 | **AE-Grade Kinetic MV / PMV & 3D Camera Rig** | [`references/ae-kinetic-mv-rig.md`](references/ae-kinetic-mv-rig.md) | Overlapping additive `evalCamChain` (65%–84% overlap, 6 `EZ` curves), zero-clip `.bleed-bg`, single-element handoffs, `4x`/`6x` subframe `tmix` RSMB, & Center-50% `near_static` QA |
 | **Procedural Python ASCII / Glyph Cinema** | [`references/ascii-glyph-cinema.md`](references/ascii-glyph-cinema.md) | Pure-CPU `NumPy`+`Pillow` split-screen Code-as-Cinema (`29,340` supersampled `6x8` glyphs + live-scrolling source IDE), woven stipple blocks, `np.cumsum` dual-radius bloom, & dithered rim lighting |
+| **AE & Premiere -> Web Motion DNA** | [`references/ae-pr-to-web-translation.md`](references/ae-pr-to-web-translation.md) | Empirical pacing (`1,513` cuts), AE/Premiere effect-to-web cookbook (Motion Tile/Glow/Displace/Mosaic/3D Camera), & 8 deterministic AE-expression JS ports |
 
 ---
 
