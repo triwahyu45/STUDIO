@@ -120,3 +120,51 @@ Pair visual motion hits directly with localized/free SFX (`earshot` / Openverse 
 - **Impacts / Punches**: `Boom` (cinematic hit / title slam), `Bass` (clean bend / drop on beat-cut), `Blast` (sci-fi glitch / energy flash).
 - **UI / Micro-Motion**: `Click` (mouse / mechanical keyboard on CTA & typing), `Pop` (hollow/small on badges, icons, & bubbles), `Beep` (UI telemetry / HUD), `Tap & Knock` (subtle list-item ticks).
 - **Texture / Organic Accents**: `Creak` (elastic rubber overshoot), `Clink` / `Clang` (glitter/sparkle/glass accent), `Drone` (evolving sci-fi bed under 3D/tech sequences).
+
+---
+
+## 8. AE Keyframe Engine & Graph Editor -> Deterministic JS
+
+Full 1:1 port of After Effects timeline keyframes (Temporal Speed/Value Graph, Hold, Spatial Bezier, & Auto-Orient) into pure `renderAt(t)`:
+
+### A. AE Speed Graph `Influence %` -> `cubicBezier(p1x, p1y, p2x, p2y)`
+For standard zero-velocity keyframe endpoints (`p1y = 0, p2y = 1`):
+- **`p1x = outInfluence / 100`** (outgoing handle from keyframe `A`)
+- **`p2x = 1 - (inInfluence / 100)`** (incoming handle into keyframe `B`)
+
+| AE Keyframe / Graph Preset | Out / In Influence | `cubicBezier(p1x, p1y, p2x, p2y)` | Best Use |
+| :--- | :--- | :--- | :--- |
+| **Linear** | `0% / 0%` | `(0.00, 0, 1.00, 1)` | Continuous pans, rotations, linear timers |
+| **Easy Ease (`F9`)** | `33.3% / 33.3%` | `(0.333, 0, 0.667, 1)` | Default smooth editorial motion |
+| **Easy Ease In (`Shift+F9`)** | `0% / 33.3%` | `(0.00, 0, 0.667, 1)` | Entering from cut & settling softly |
+| **Easy Ease Out (`Ctrl+Shift+F9`)** | `33.3% / 0%` | `(0.333, 0, 1.00, 1)` | Launching cleanly into a hard cut |
+| **Heavy Motion Ease** | `75% / 75%` | `(0.75, 0, 0.25, 1)` | Punchy UI cards, kinetic typography |
+| **Snappy Arrival (Long Tail)** | `0% / 85%` | `(0.00, 0, 0.15, 1)` | Instant pop with silky deceleration |
+| **Whip Launch** | `85% / 0%` | `(0.85, 0, 1.00, 1)` | Anticipation ramp into whip transition |
+| **Value-Graph Overshoot / Anticipation** | `p2y > 1` / `p1y < 0` | `(0.34, 1.45, 0.64, 1)` / `(0.36, -0.25, 0.66, 1)` | Elastic pop-in or pull-back launch |
+
+### B. Multi-Keyframe Track Evaluator (`linear` / `bezier` / `hold`)
+Supports scalar or vector (`[x, y, z]`) tracks with **Toggle Hold Keyframe** (`type: 'hold'` snaps instantaneously at `k1.t`):
+```js
+function evalKeyframes(t, keys) {
+  if (t <= keys[0].t) return keys[0].v;
+  const last = keys[keys.length - 1];
+  if (t >= last.t) return last.v;
+  for (let i = 0; i < keys.length - 1; i++) {
+    const a = keys[i], b = keys[i + 1];
+    if (t < b.t) {
+      if (a.type === 'hold') return a.v;
+      const u = (t - a.t) / (b.t - a.t);
+      const p = a.type === 'linear' ? u
+        : (a.ez ? a.ez(u) : cubicBezier((a.outInf ?? 33.3) / 100, a.p1y ?? 0, 1 - (b.inInf ?? 33.3) / 100, b.p2y ?? 1)(u));
+      return Array.isArray(a.v) ? a.v.map((v, j) => v + (b.v[j] - v) * p) : a.v + (b.v - a.v) * p;
+    }
+  }
+  return last.v;
+}
+```
+
+### C. Spatial Bezier Path, Auto-Orient & Roving Across Time
+- **Decouple Spatial Path from Temporal Easing**: Compute eased progress `p = evalKeyframes(t, ...)` in `[0..1]`, then sample cubic spatial Bezier `B(p) = (1-p)^3 P0 + 3(1-p)^2 p C1 + 3(1-p) p^2 C2 + p^3 P3` for smooth curved arcs.
+- **Auto-Orient Along Path**: Compute derivative `B'(p)` (or finite difference `B(p + 1e-3) - B(p - 1e-3)`) and set `rotate(${Math.atan2(dy, dx) * 180 / Math.PI}deg)` so arrows, planes, and cursors bank naturally along the trajectory.
+- **Roving Across Time (Constant Arc Speed)**: Precompute a 64-sample cumulative arc-length LUT at init and binary-search `u` for target distance `p * totalLen` so motion speed stays uniform across uneven Bezier handles.
