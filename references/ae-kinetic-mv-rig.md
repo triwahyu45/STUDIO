@@ -1,0 +1,105 @@
+# AE-Grade Kinetic Music Video (MV/PMV) & 3D Camera Rig
+
+Portable blueprint for building beat-locked, After Effects / Alight Motion-grade kinetic music videos and UI-driven motion graphics in **any visual skin** (OS/App UI, Editorial Typography, Anime/Manga, Y2K/Glitch, 3D Showcase) using deterministic `renderAt(t)` HTML/CSS/SVG + Playwright + FFmpeg subframe motion blur (`4x`/`6x` RSMB).
+
+Separate the **Universal Motion Engine** (`renderAt(t)`, `CAM_MOVES`, `EZ`, continuity transitions, subframe blur, QA) from the **Theme-Specific Visual Skin**.
+
+---
+
+## 1. Deterministic Architecture & Zero-Clip 3D Stage
+
+Never rely on CSS `@keyframes`, `transition`, or `requestAnimationFrame` for final exports—subframe sampling requires arbitrary fractional timestamps.
+
+1. **Single Clock + `INTRO_DUR` Isolation**:
+   - Expose `window.renderAt(tRaw)` as a pure function of time.
+   - Evaluate `t = tRaw - INTRO_DUR` so title-card intros run in `[-INTRO_DUR .. 0.00]` without shifting any lyric or beat cue timestamps at `t >= 0`.
+2. **Stage & 3D Camera Hierarchy**:
+   - `#stage` (target `W x H`, e.g. `1080x1080`, `1920x1080`, `1080x1920`, `overflow: hidden`, `perspective: 1400px`)
+   - `#camera-rig` (`position: absolute; inset: 0; transform-style: preserve-3d; transform-origin: 50% 50%`)
+   - `.scene` (`position: absolute; inset: 0; transform-style: preserve-3d; display: none` when inactive)
+   - `.z-plane` (`translate3d(x, y, z) rotateX(...)` for multi-plane 3D parallax & tilted floor stages, e.g. `rotateX(74deg)`).
+   - Z-depth parallax formula: `parX = ctx * (z / 760) + cRy * (z * 0.09)` (mirror on Y).
+3. **Zero-Clip / Oversized Bleed Rules**:
+   - Give every `.scene` a `.bleed-bg` (`position: absolute; inset: -900px; z-index: -1`, `2880px+`) so steep 3D camera rotations (`rotateX`/`rotateY`/`rotateZ`) never expose corner seams.
+   - Oversize full-screen UI worlds (IDEs, Docs, Calendars) to `2200–2600px` with generous padding so headers/sidebars never clip during diagonal pans.
+   - Use oversized `clip-path` polygons (`-160%` to `278%`) on `preserve-3d` scenes so tilted 3D children are never sliced at viewport bounds.
+   - Keep focal lyrics, cursors, and UI cards inside the **center 85% safe zone**.
+
+---
+
+## 2. Additive Overlapping 3D Camera Chain (`evalCamChain`)
+
+Never let the camera come to a dead stop between shots ("PowerPoint slide" feel). Every move starts while the previous move is in its deceleration tail (**`65%–84%` overlap**; acceptable audit band `60%–88%`), so velocities blend (`V_total = sum V_i`) into curved arcs.
+
+### 6 Calibrated AE / Alight Motion `cubicBezier` Curves (`EZ`)
+Use an analytical Newton-Raphson `cubicBezier(p1x, p1y, p2x, p2y)` solver:
+- `amTail`: `(0.42, 0.0, 0.356, 1.0)` — crisp launch, long silky tail (hero pushes/zooms)
+- `amMid`: `(0.42, 0.0, 0.439, 1.0)` — balanced tracking pans & pull-backs
+- `amSym`: `(0.42, 0.0, 0.580, 1.0)` — symmetric ease for subtle floats & transitions
+- `amSmooth`: `(0.42, 0.0, 0.498, 1.0)` — wide settling pullbacks & scenic exits
+- `amOut`: `(0.42, 0.0, 0.0, 1.0)` — ultra-snappy arrival into soft hover
+- `whip`: `(0.68..0.74, 0.0, 0.20..0.28, 1.0)` — fast beat-locked lateral snap
+
+### Chain Math & 3-Beat Vocal Accent Pattern
+- Start from `CAM_BASE = { x, y, z, rx, ry, rz }`. Each move `{ s, e, dx, dy, dz, drx, dry, drz, ez }` adds `ez(clamp((t - s) / (e - s), 0, 1)) * delta`.
+- Transform order on `#camera-rig`:
+  `translateZ(cz) rotateX(crx) rotateY(cry) rotateZ(crz + shRz) translate3d(-cx + shX, -cy + shY, 0)`
+- **Gated Beat Shockwave (`shX, shY, shRz`)**: Restrict strictly to `0.35–0.42s` impact windows with exponential decay:
+  `Math.exp(-gt * 9.5) * smoothstep(0, 0.03, gt) * (1 - smoothstep(dur - 0.1, dur, gt))`
+- **3-Beat Vocal Accent Pattern**: Step 1 push (`amTail`) -> Step 2 curved pull-back/arc (`amMid`) -> Step 3 hero push (`amTail`) -> Step 4 clean exit (`amSmooth`).
+
+---
+
+## 3. Anti-Flicker, Anti-Jitter & Anti-AI-Slop Standards
+
+1. **Zero Audio-Jitter Coupling**: Never bind raw per-frame audio RMS / `beatDecay` directly to UI card scale, opacity, or drop-shadow. Pre-analyze audio into `120fps` `assets/audio_meta.json` and smooth with a **5-tap symmetric kernel** (`sampleAudio(t)`) for EQ bars or subtle glow only.
+2. **Zero Non-Determinism**: Never call `Math.random()` inside `renderAt(t)`—use deterministic `Math.sin` or `Math.floor(gt * freq)` hashes.
+3. **No Hard-Threshold Blur Toggles**: Never switch CSS `blur()` on `speed > X`. Use `smoothstep` ramps or rely on `4x`/`6x` subframe `tmix` shutter blur.
+4. **Smooth Ambient Background**: Interpolate `#ambient-bg` RGB channels via `smoothstep`; when fading out a title card, fade **both** `.bleed-bg` and the incoming `.scene` wrapper together so opaque dark layers never pop for 1 frame.
+5. **Pro Editor Title Cards (No Generic SaaS Slop)**:
+   - Avoid frosted rounded boxes, macOS traffic-light dots, neon radial blobs, or fake progress bars unless the scene is specifically an OS app window.
+   - Use stark matte grounds (`#09090b`), corner safe-frame ticks, clean timecode/FPS metadata, **identical dimensions** when pairing two hero marks (e.g. `176x176px` `1px`-bordered art x `176x176px` monochrome mark), `1px` hairline dividers, and baseline-masked display type with settling `letter-spacing`.
+6. **Cue-Locked UI & Orientation Continuity**:
+   - Keep lyric cards, popovers, and overlays hidden (`opacity: 0`) until their exact vocal/beat cue.
+   - Match real UI state changes (outlined chip -> filled pill + badge + subtle button scale bounce).
+   - Keep directional icons (airplanes, arrows, cursors) aligned to their trajectory tangent during launch, arc flight, and landing.
+
+---
+
+## 4. Continuous Transition Vocabulary (Avoid Repetitive 180° Flips)
+
+Mix transitions continuously; never stack generic full-screen flips back-to-back:
+
+1. **Crossfade + Depth Rack Focus**: Outgoing recedes `-140px` in Z + soft `7px` blur while `.bleed-bg` and incoming scene cross-dissolve together.
+2. **Shrink & Slide Relay**: Outgoing shrinks to `scale ~0.68` with `border-radius: 36px` and slides `-X` while incoming enters from `+X`.
+3. **Iris Dive / Curtain Sweep**: `clip-path: circle(0% -> 85%)` or a fast `540px` gradient foreground blade wipe / vertical 3D crane drop.
+4. **Optical Lens Flare Sweep**: Radial + anamorphic horizontal streak (`mix-blend-mode: screen`) sweeping across the wipe boundary while the incoming scene sits **unclipped** below (`z: -10px`)—zero `clip-path` + `preserve-3d` glitches.
+5. **Single-Element Handoff (Zero-Shift Rule)**:
+   - **NEVER** swap a separate `#stage` proxy icon into a `preserve-3d` tilted child at `t_land` (perspective projection causes a micro-jump).
+   - Keep the hero icon **directly inside its final destination container**, hide parent/siblings during Phase 1–2 while flying it along a banked arc to `(0, 0, 0) scale(1)`, then spring-pop sibling tiles (`scale 0.62 -> 1.0`).
+6. **Blade Cut / 3D Split Mask + Climax Glitch (1x Max)**:
+   - Duplicate scene (`sHalfA`/`sHalfB`) with oversized diagonal polygons -> shear slip (`±28px`) -> 3D parting slabs (`±14deg rotateY`, `±490px` travel) revealing next scene (`z: -110px -> 0`).
+   - Lock climax glitch+flash strictly to **`0.20s`** (`Math.exp(-gt * 14)`) with smooth low-freq `feTurbulence` (`baseFrequency="0.006 0.08" numOctaves="1"`, max displacement `10–12px`), feathered chromatic scanlines (`2–5px`, `blur(0.7px)`), and full cleanup outside the window.
+   - **Fracture Handoff**: Hide the static center crack stroke at exact `t_split` while revealing duplicate seam strokes on the parting halves so no floating line stays in mid-air.
+
+---
+
+## 5. Pre-Split Kinetic Typography & Deterministic Vector VFX
+
+- **`initKineticLyrics`**: Pre-split text into masked `word`, `char`, or `ae3d` (unclipped 3D Z-stagger + DoF focus blur) spans on load so per-frame updates only touch GPU `transform` and `opacity`. Use a faint (`~0.16` opacity) ghost placeholder when lyric words delay inside a visible modal.
+- **Vector VFX**: Deterministic rain (`y = (phase + t * speed) % h`) + expanding ground ripples; articulated SVG limbs with eased joint angles + subtle breathing sine loop (`Math.sin(t * 2.8)`).
+
+---
+
+## 6. Subframe RSMB Render & Quantitative QA Gate
+
+1. **Pre-Render Audits**:
+   - `--audit-cam`: Verify every `CAM_MOVES` pair has `next_start_frac` in `0.60–0.88`, zero dead gaps, and intended cumulative camera pose.
+   - `--preview`: Render a `12–16` frame (`4x4`) contact sheet of critical cue timestamps in `<10s` and inspect before full encode.
+2. **Subframe Motion Blur (`4x` or `6x` RSMB)**:
+   - Capture `total_frames * N` sequential JPEGs (`quality=93`) at `t = sf / (fps * N)` from headless Chromium and pipe via `image2pipe` into FFmpeg.
+   - Blend subframes with `tmix` (`frames=4:weights=1 3 3 1` for 4x shutter, or `frames=6:weights=1 1 1 1 1 1` for 6x RSMB) followed by `setpts=PTS/N`, then encode H.264 (`crf 17`, `yuv420p`) + AAC `192k`.
+3. **Post-Render Quantitative & Visual QA**:
+   - **0 JS runtime errors** (`pageerror` empty).
+   - **Center-50%×50% Motion Continuity** (`10fps` & `30fps`): Measure `near_static %` specifically on the **center 50%×50% crop** so ambient background motion cannot mask a frozen hero subject (`mean_diff > 1.0`, `near_static < 12%`, `mean_jerk < 1.0` at 30fps).
+   - Extract `6fps` transition contact sheets from the final `.mp4` covering complex cuts/handoffs and inspect visually before delivery.
