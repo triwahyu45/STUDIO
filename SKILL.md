@@ -25,6 +25,7 @@ Complete, 100% free local code-driven video production suite (FFmpeg, `faster-wh
 | **AE-Grade Kinetic MV / PMV & 3D Camera Rig** | [`references/ae-kinetic-mv-rig.md`](references/ae-kinetic-mv-rig.md) | Overlapping additive `evalCamChain` (65%–84% overlap, 6 `EZ` curves), zero-clip `.bleed-bg`, single-element handoffs, `4x`/`6x` subframe `tmix` RSMB, & Center-50% `near_static` QA |
 | **Procedural Python ASCII / Glyph Cinema** | [`references/ascii-glyph-cinema.md`](references/ascii-glyph-cinema.md) | Pure-CPU `NumPy`+`Pillow` split-screen Code-as-Cinema (`29,340` supersampled `6x8` glyphs + live-scrolling source IDE), woven stipple blocks, `np.cumsum` dual-radius bloom, & dithered rim lighting |
 | **AE, Premiere & Composer -> Web Motion DNA** | [`references/ae-pr-to-web-translation.md`](references/ae-pr-to-web-translation.md) | Empirical pacing (`1,513` cuts), AE/PR effect-to-web cookbook, AE Keyframe/Graph Editor engine (`Influence %`/Hold/Spatial Bezier), 8 AE expressions, 11-family transitions, & 16-bucket SFX |
+| **Zelva "2D World, 3D Camera" Pinned Animation** | [`references/zelva-2d-world-3d-camera.md`](references/zelva-2d-world-3d-camera.md) | Character turnaround sheets, timestamped keyframe "pins" (`0.5s` action density), 1-camera-move-1-clip causality, non-blended piecewise pin retiming, & sharpness/motion/timing numeric QA |
 
 ---
 
