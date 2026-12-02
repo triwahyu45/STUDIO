@@ -23,6 +23,7 @@ Complete, 100% free local code-driven video production suite (FFmpeg, `faster-wh
 | **Remotion, Cartoon 3D Shorts & Sketch-to-3D** | [`references/remotion-and-story-shorts.md`](references/remotion-and-story-shorts.md) | React/Three.js Remotion compositions (`1080x1920` / `--scale 1.3333`), 45–70s `words.json` synced story shorts, & marker sketch reveals |
 | **Code-Driven `renderAt(t)` Motion (`staryone/motlab`)** | [`references/motlab-canvas-engine.md`](references/motlab-canvas-engine.md) | Deterministic `renderAt(t)` HTML Canvas2D + Playwright-to-FFmpeg 60fps pipeline, zero-`shadowBlur` flat offsets, `kinetic-reel` 9:16 safe zones & zoom curves |
 | **AE-Grade Kinetic MV / PMV & 3D Camera Rig** | [`references/ae-kinetic-mv-rig.md`](references/ae-kinetic-mv-rig.md) | Overlapping additive `evalCamChain` (65%–84% overlap, 6 `EZ` curves), zero-clip `.bleed-bg`, single-element handoffs, `4x`/`6x` subframe `tmix` RSMB, & Center-50% `near_static` QA |
+| **Procedural Python ASCII / Glyph Cinema** | [`references/ascii-glyph-cinema.md`](references/ascii-glyph-cinema.md) | Pure-CPU `NumPy`+`Pillow` split-screen Code-as-Cinema (`29,340` supersampled `6x8` glyphs + live-scrolling source IDE), woven stipple blocks, `np.cumsum` dual-radius bloom, & dithered rim lighting |
 
 ---
 
