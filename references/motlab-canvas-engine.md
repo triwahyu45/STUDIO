@@ -25,3 +25,11 @@ Every scene is a standalone HTML page exposing `window.renderAt(t)` (where `t` i
 | **Typography** | Headline `58–92px` bold (<=5 words/line); body `32–42px` (never `<28px`) | Passes mobile outdoor contrast (`>= 4.5:1` body, `>= 3:1` headline) |
 | **Caption Pill** | `y ~ 1400–1440px`, rounded pill (`radius 20–22`), dark fill, accent active word | Balanced, readable without covering main motion card |
 | **Backdrop** | OLED dark gradient + drifting `96px` grid (`alpha 0.045`, `18 px/s`) | Prevents static-frame compression artifacts |
+
+## 5. Vivid OLED Color Pop, Word-Synced Actions & 60fps Interaction Polish
+- **Seamless OLED `#000000` Color Pop**: When boosting dark-canvas simulation captures (`#0D0E0F`) with `ctx.filter = 'contrast(1.12) saturate(1.26) brightness(1.04)'` (remember to reset `ctx.filter = 'none'` immediately after `drawImage`), set the outer canvas fill to pure OLED `#000000` so post-filter dark edges blend seamlessly with zero visible rectangle seam.
+- **Cohesive Light-Blue Subtitle & Vivid IDE Accent**: Match the active caption word highlight (`#7DD3FC`) and pill/IDE borders (`#38BDF8`) to the code editor's light-blue variable token color, paired with high-contrast syntax colors (`#FF3B7F` keywords, `#5FF566` functions, `#FBBF24` objects, `#34D399` comments, `#FFFFFF` punctuation). Always include closing braces `}` on truncated IDE code blocks.
+- **Word-Synced Piecewise Action Mapping (No Premature Clicks)**: Never linearly `lerp` an entire recorded simulation take across a beat—click/drag actions will fire seconds before the narrator says them. Map exact trigger word timestamps from `vo_words.json` (e.g., `"tekan tombol"`, `"putar potensio"`) into piecewise `getTakeFrameFloat(t)` keyframes AND align `sfx_click`/`sfx_servo` cues to the exact same millisecond.
+- **Silky 60fps Interpolated Cursor & Circular Rotary Knob Gesture**:
+  - Linearly interpolate cursor `(cx, cy)` between `floor(fFloat)` and `ceil(fFloat)` with smooth fade-in/out windows around interactions (never snap to 18fps `Math.round`).
+  - For rotary knobs/potentiometers, drag in a true 270° clockwise circular arc (`135°` bottom-left → `270°` top-center → `405°` bottom-right) during capture and overlay a subtle matching sky-blue swept arc guide during rotation.
