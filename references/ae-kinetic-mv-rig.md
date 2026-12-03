@@ -54,7 +54,7 @@ Use an analytical Newton-Raphson `cubicBezier(p1x, p1y, p2x, p2y)` solver:
 
 1. **Zero Audio-Jitter Coupling**: Never bind raw per-frame audio RMS / `beatDecay` directly to UI card scale, opacity, or drop-shadow. Pre-analyze audio into `120fps` `assets/audio_meta.json` and smooth with a **5-tap symmetric kernel** (`sampleAudio(t)`) for EQ bars or subtle glow only.
 2. **Zero Non-Determinism**: Never call `Math.random()` inside `renderAt(t)`—use deterministic `Math.sin` or `Math.floor(gt * freq)` hashes.
-3. **No Hard-Threshold Blur Toggles**: Never switch CSS `blur()` on `speed > X`. Use `smoothstep` ramps or rely on `4x`/`6x` subframe `tmix` shutter blur.
+3. **No Hard-Threshold Blur Toggles**: Never switch CSS `blur()` on `speed > X`. Use `smoothstep` ramps or real multi-tap shutter accumulation (in-WebGL `FloatType` accumulation or properly indexed subframe blending).
 4. **Smooth Ambient Background**: Interpolate `#ambient-bg` RGB channels via `smoothstep`; when fading out a title card, fade **both** `.bleed-bg` and the incoming `.scene` wrapper together so opaque dark layers never pop for 1 frame.
 5. **Pro Editor Title Cards (No Generic SaaS Slop)**:
    - Avoid frosted rounded boxes, macOS traffic-light dots, neon radial blobs, or fake progress bars unless the scene is specifically an OS app window.
@@ -96,9 +96,9 @@ Mix transitions continuously; never stack generic full-screen flips back-to-back
 1. **Pre-Render Audits**:
    - `--audit-cam`: Verify every `CAM_MOVES` pair has `next_start_frac` in `0.60–0.88`, zero dead gaps, and intended cumulative camera pose.
    - `--preview`: Render a `12–16` frame (`4x4`) contact sheet of critical cue timestamps in `<10s` and inspect before full encode.
-2. **Subframe Motion Blur (`4x` or `6x` RSMB)**:
-   - Capture `total_frames * N` sequential JPEGs (`quality=93`) at `t = sf / (fps * N)` from headless Chromium and pipe via `image2pipe` into FFmpeg.
-   - Blend subframes with `tmix` (`frames=4:weights=1 3 3 1` for 4x shutter, or `frames=6:weights=1 1 1 1 1 1` for 6x RSMB) followed by `setpts=PTS/N`, then encode H.264 (`crf 17`, `yuv420p`) + AAC `192k`.
+2. **Subframe Motion Blur (`FloatType` Shutter Accumulation or Corrected `tmix`)**:
+   - **Preferred (WebGL/Three.js — Zero Lag, Adaptive Taps)**: Accumulate subframes in-WebGL inside a 32-bit float (`THREE.FloatType`) ping-pong render target (`window.renderShutterFrame(base_t)`) across AE's shutter window, piping exact 1:1 target-FPS JPEGs directly into FFmpeg (`-framerate <fps> -r <fps>`). Immune to filter lag, supports adaptive tap counts, and clamps cleanly at hard cuts (see §7.3).
+   - **Pure-DOM Fallback (`tmix` Indexing Warning)**: If capturing `total_frames * N` sequential JPEGs (`quality=93`) into FFmpeg `tmix=frames=N`, **NEVER** use `select='not(mod(n\,N))'` — because `tmix` averages trailing `[n-N+1..n]`, `mod(n,N)==0` mixes `N-1` subframes of frame `f-1` with `1` subframe of `f` (~0.8-frame global lag, ghosted text, flash bleed across cuts). Always select the **last** subframe of each group (`select='eq(mod(n\,N)\,N-1)',setpts=PTS/N`) and force `scale=in_range=pc:out_range=tv -color_range tv` before H.264 (`crf 17`, `yuv420p`) + AAC `192k`.
 3. **Post-Render Quantitative & Visual QA**:
    - **0 JS runtime errors** (`pageerror` empty).
    - **Center-50%×50% Motion Continuity** (`10fps` & `30fps`): Measure `near_static %` specifically on the **center 50%×50% crop** so ambient background motion cannot mask a frozen hero subject (`mean_diff > 1.0`, `near_static < 12%`, `mean_jerk < 1.0` at 30fps).
@@ -106,33 +106,84 @@ Mix transitions continuously; never stack generic full-screen flips back-to-back
 
 ---
 
-## 7. AE-to-Web Replication Guardrails (Verified A/B Audit Rules)
+## 7. AE-to-Web 1:1 Replication Craft & Verified A/B Audit Rules
 
-When replicating an existing After Effects / Premiere video 1:1 in pure web (`Canvas2D` / `WebGL` / `CSS 3D`):
+When replicating an existing After Effects / Premiere Pro project 1:1 in pure web (`Three.js` WebGL + `Canvas2D` + headless Chromium):
 
-1. **FFT Audio Cross-Correlation for Exact Lip-Sync (`±0.005s`)**:
-   - Never guess embedded footage start offsets by eye. Dump both master audio and embedded clip audio to `8kHz` mono `s16le` PCM and run NumPy FFT cross-correlation (`irfft(rfft(ref) * conj(rfft(clip)))`) to compute exact `offset_s` (`t_vid = t - offset_s`).
-   - Pre-extract deterministic JPEG frames from the embedded video at target FPS so `renderAt(t)` renders exact frames with zero `<video>` seek lag.
-2. **Adaptive In-Canvas Shutter-Angle Accumulation (Zero Stepped Ghosting)**:
-   - Never fake fast motion blur with discrete alpha-stamped sprite copies (creates stepped text ghosting).
-   - Alongside FFmpeg `4x`/`6x` `tmix`, use an offscreen canvas buffer to accumulate `5` subframes (`±0.016s`) on whip-pans (`camSpeed > 180 px/s`) and `11` subframes (`±0.022s`) on rapid drops using exact running average (`globalAlpha = 1 / (s + 1)`).
-3. **Pinned-Board Three.js 3D + Single `PerspectiveCamera` (Zero Swimming Objects & Zero Stop-Start)**:
-   - Never fake 3D camera pans by shifting Canvas2D layers independently (makes pinned objects "swim" over the board) or using piecewise zero-velocity waypoints (creates stop-start PowerPoint feel).
-   - Pin all assets rigidly in 3D world space (`Three.js` `PlaneGeometry` with pre-baked shadows at `z = 0..16`, `D0 = (H/2) / tan(FOV/2)` for pixel-1:1 framing at `zoom = 1.0`) and animate **ONLY 1 `THREE.PerspectiveCamera`** along a C1/C2 continuous curve (tracked from reference video via OpenCV `SIFT + estimateAffinePartial2D(RANSAC)` + zero-phase Gaussian smooth + Catmull-Rom interpolation, or `evalCamChain` with `65%–84%` overlap).
-4. **Fast 4-Worker Parallel GPU JPEG Pipeline (`9x` Speedup)**:
-   - Never capture lossless `page.screenshot(type="png")` serially in 1 tab (~1.4 fps).
-   - Shard frames across `4` parallel `ProcessPoolExecutor` headless Chromium workers launched with GPU flags (`--use-gl=angle --use-angle=d3d11 --enable-webgl --ignore-gpu-blocklist`), capture `jpeg (quality=94)` piped into FFmpeg `tmix=frames=3:weights='1 2 1',select='not(mod(n\,3))'` for real optical shutter motion blur, then lossless `-f concat -c copy` + audio mux (**~90s** for `39s @ 30fps × 3 subframes` = `3,510` 1080×1920 frames).
-5. **Feathered Radial Masks, Real Organic Overlays & AE Blur-In Text**:
-   - Never use hard `ctx.clip()` circles for AE feathered iris reveals—composite a radial black gradient mask (`~68px` feather).
-   - Prefer real organic overlay footage (e.g., film burns aligned by peak-brightness frame via `screen` blend + tint) over synthetic gradients, and reveal text with `opacity + blur(4.5px -> 0) + micro-slide`.
-6. **Clean Editorial Side-by-Side & Mandatory Post-Render Final-MP4 Audit**:
-   - Never slap neon/boxy pill overlays on top of comparison videos. Stack a **separate `48px` pure `#000000` header bar** above the `hstack` (`AE Original` | `Web Replica` in minimalist white type + `1px` subtle center divider) so zero pixels of the video are obscured.
-   - **Mandatory Post-Render Audit (Before Delivery)**: Never stop at pre-render still frames. Always (a) extract & visually inspect actual frames from the **final encoded Side-by-Side MP4** to verify labels, framing, and alignment, AND (b) run Center-50% `mean_diff` / `near_static_pct` / `mean_jerk` comparison against the original AE MP4 (`web mean_jerk <= ae mean_jerk`, `near_static < 12%`) alongside `media_prep.py probe --loudness`.
-7. **Binary `.aep` Dissection First, ExtendScript Read-Only Teardown & Radical Honesty Rule**:
-   - **Option A — Local AE Installed (100% Exact Blueprint)**: On Windows with After Effects installed, run `& "C:\Program Files\Adobe\Adobe After Effects 2025\Support Files\AfterFX.com" -r teardown.jsx` (use `AfterFX.com`, NOT `AfterFX.exe -noui`; ES3 syntax only; `app.beginSuppressDialogs()`, `CloseOptions.DO_NOT_SAVE_CHANGES`, `app.quit()`). Export every comp, layer, mask polygon, effect param, text document (`font`, `fontSize`, `fillColor`, `Text Animators`), and sample `valueAtTime(t, false)` across the entire `Camera 1` + parented Null chain at 30fps.
-   - **AE-to-Three.js Exact 3D Camera Gotchas (Verified)**:
-     - In ExtendScript, `ADBE Anchor Point` on a Camera layer IS its **Point of Interest** in parent space (`w_poi = M_par @ cam.anchor`, NOT subtracted!).
-     - AE is **left-handed** (`+X` right, `+Y` down, `+Z` into screen): convert points via `(x - W/2, H/2 - y, -z)`, and negate `rot_x(-deg)` when multiplying parent Null matrices.
-     - Set `depthTest: false` + explicit `mesh.renderOrder` matching AE layer stacking on coplanar `z=0` Three.js planes so tilted 3D camera views never occlude text behind papers via center-distance transparent sorting.
-   - **Option B — Headless Static `.aep` / MCP Ecosystem (No AE Running)**: Use **`forticheprod/py-aep`** (MIT, pure Python ExtendScript-like `.aep` parser) or RIFX chunk parsing (`ldta` `parent_id` at byte offset `132` in 164-byte AE CC 2024+, `btdk /CoolTypeFont` UTF-16BE font names). For live AE/Premiere MCP bridges, see `kumoproductions/mcp-aftereffects`, `solomondivyananth/aftereffects-mcp`, and `hetpatel-11/Adobe_Premiere_Pro_MCP`.
-   - **Radical Honesty Rule (No Overclaiming)**: Never claim "0 guesswork" or "1:1" when any part is approximated—explicitly separate what was decoded from `.aep` vs approximated. Always force `scale=in_range=pc:out_range=tv -color_range tv` on MJPEG pipes so `ffprobe` outputs clean `bt709 (tv)`.
+### 7.1 Complete `AfterFX.com -r` ES3 ExtendScript Deep-Teardown & `.prproj` Cross-Check
+
+Never eyeball curves, fonts, masks, or effects when the source `.aep` / `.prproj` is available:
+
+1. **Local AE Read-Only Dump (Windows)**:
+   - Run `& "C:\Program Files\Adobe\Adobe After Effects 2025\Support Files\AfterFX.com" -r teardown.jsx` (always use `AfterFX.com`, NOT `AfterFX.exe -noui`; strict **ES3** syntax only; wrap with `app.beginSuppressDialogs()`, `proj.close(CloseOptions.DO_NOT_SAVE_CHANGES)`, and `app.quit()`).
+   - **Mandatory Deep-Teardown Checklist (Zero Guesswork)**:
+     - **Footage Disk Paths**: Dump `item.file.fsName` for every `FootageItem` so real frames, textures, and overlays are baked/copied directly instead of faked with procedural `fillRect` placeholders.
+     - **Comp Settings**: Dump `shutterAngle`, `shutterPhase`, `motionBlur`, `bgColor`, `frameRate`, `width`, `height`, `duration`.
+     - **Per-Layer Switches & Geometry**: Dump `motionBlur`, `collapseTransformation`, `threeDLayer`, `blendingMode`, `trackMatteType`, `inPoint`, `outPoint`, `parent`, `sourceRectAtTime(t, false)`, and **exact Mask shapes** (`vertices`, `inTangents`, `outTangents`, `closed`, `feather`, `opacity`, `expansion`, `mode`).
+     - **Effects & Adjustment Layers (`effect.enabled` Gate!)**: Dump every effect parameter AND **`effect.enabled`**. **Critical Pitfall**: Disabled AE effects (e.g., `HDR Compander` with `enabled: false`) still retain modified parameter values in ExtendScript — **always gate effect replication on `effect.enabled === true`**! Capture `Drop Shadow` (`Direction`, `Distance`, `Softness`, `Opacity`, `Color`), `Glow` (`ADBE Glo2`: `Threshold`, `Radius`, `Intensity`, `Composite Original`), `Tint`, `Brightness & Contrast` (`Use Legacy` flag), `Adjustment Layer` stacking position (above vs below 3D hero layers), and parse binary `aRbp` curve LUT points directly from the `.aep` RIFX chunks when ExtendScript exposes opaque `Curves` data.
+     - **Text Layers & Animators**: Dump `textDoc` (`text`, `font`, `fontSize`, `leading`, `autoLeading`, `tracking`, `fillColor`, `strokeColor`, `justification`, `baselineLocs`, `boxText`), `sourceRectAtTime(t, false)` at full-visible time, every non-default **Text Animator** property (`Opacity`, `Position`, `Scale`, `Blur`, `Tracking`, `Rotation`), AND exact **Range Selector** settings (`Start`, `End`, `Offset`, `Shape` [`1`=Square, `2`=Ramp Up, `3`=Ramp Down, `4`=Triangle, `5`=Round, `6`=Smooth], `Smoothness`, `Ease High`, `Ease Low`, `Based On`, `Mode`, `Units`), plus `valueAtTime(t, false)` sampled at comp FPS during the reveal window.
+     - **Full `valueAtTime(t, false)` Curve Baking (All Animated Layers)**: Sample at comp FPS (`30fps`/`60fps`) for Camera + full parent Null chain (`pos`, `poi`, `up`, `zoom`, `fov`, `dof`), Track Matte shape reveals (e.g., expanding circular irises), Adjustment Layer dims/grades, 3D hero inserts, procedural vector Light Leak comps (`timeRemap`, vector paths, blurs, blend modes), and high-velocity drop curves (symmetric extreme S-curves like `outEase=[0,100], inEase=[0,100]` cannot be approximated by `easeInCubic`).
+2. **Premiere Pro `.prproj` Cross-Check**:
+   - Decompress `.prproj` (gzipped XML via Python `gzip` + `xml.etree.ElementTree`) to verify whether transitions (iris wipes, dissolves), LUTs, color grades, or cuts live in Premiere or inside the AE Linked Comp — never assume a transition came from Premiere without checking.
+3. **Headless Static `.aep` / MCP Fallback (No AE Installed)**:
+   - Use **`forticheprod/py-aep`** (MIT, pure Python `.aep` parser) or RIFX chunk parsing (`ldta` `parent_id` at byte offset `132` in 164-byte AE CC 2024+, `btdk /CoolTypeFont` UTF-16BE font names). For live AE/Premiere MCP bridges, see `kumoproductions/mcp-aftereffects`, `solomondivyananth/aftereffects-mcp`, and `hetpatel-11/Adobe_Premiere_Pro_MCP`.
+
+### 7.2 Zero-Jump (`loncat-loncat`) Typography & Exact AE Text Animator Math
+
+1. **Exact Alphabetic Baseline & `sourceRectAtTime` Anchor**:
+   - In AE, `aePos.y` is the **exact alphabetic baseline** (`ctx.textBaseline = 'alphabetic'`), verifiable via `sourceRectAtTime(t, false)` and `baselineLocs`. Never use `textBaseline = 'middle'` with guessed vertical offsets.
+   - For multi-line text, step baselines strictly by exact `leading` (`y = 0, +leading, +2*leading`) rather than Canvas font-height heuristics.
+2. **Fixed Pre-Measured Glyph X Layout (Eliminates Horizontal Jumping)**:
+   - Load the exact source font and render text textures at `2x` HiDPI.
+   - Pre-measure every character advance **once** at init, adding AE `tracking` (`+(tracking / 1000) * fontSize` per glyph, e.g., `tracking=50 -> +0.05em`), and store a fixed `x[i]` array aligned for `LEFT`/`CENTER`/`RIGHT` justification inside a pivot group at exact `(aePos, rotZ)`.
+   - **Never** measure partial substrings (`text.slice(0, k)`) per frame — kerning pairs and center-alignment shift as characters appear, causing visible horizontal jitter (`loncat-loncat`).
+3. **Exact AE Text Animator Formulas (Zero Invented Blur)**:
+   - Only add character blur if the AE Text Animator actually has a non-zero `Blur` property!
+   - **Typewriter Square** (`Shape=1`, `Smoothness=0`, `Opacity=0`, linear `Start 0->100`): crisp binary visibility per char threshold, zero Y shift.
+   - **Ramp Up Slide** (`Shape=2`, `Position=[0, +dy, 0]` in layer space scaled by `compScale`, `Opacity=0`, `Offset`, `EaseHigh`, `EaseLow`): for character `i` of `N` drawn at fixed `x[i]`:
+     - `p = (i + 0.5) / N`
+     - `u = clamp(p - offset / 100, 0, 1)`
+     - `w = cubicBezierY(u, easeLow / 100, 0.0, 1.0 - easeHigh / 100, 1.0)` (e.g., `EaseHigh=25, EaseLow=100` -> `cubicBezierY(u, 1.0, 0.0, 0.75, 1.0)`)
+     - `dy = effectivePositionAnimY * w`, `alpha = 1 - w`.
+   - Verified `< 0.5px` mean A/B shift (`0.00px` theoretical) across full lyric reveals.
+
+### 7.3 Drop Shadows, Dual-Layer Glow, 3D Parallax, `FloatType` Shutter MB & Light Leaks
+
+1. **AE-to-Three.js 3D Camera & Un-Tiled Parallax Stage**:
+   - Pin all assets rigidly in 3D world space (`Three.js` `PlaneGeometry` at exact AE `z`, `D0 = (H/2) / tan(FOV/2)`) and animate **ONLY 1 `THREE.PerspectiveCamera`** driven by baked `ae_exact_camera.json` (or `evalCamChain` / OpenCV `SIFT + estimateAffinePartial2D(RANSAC)` + zero-phase Gaussian smooth when no `.aep` exists).
+   - **Verified AE Coordinate Gotchas**:
+     - `ADBE Anchor Point` on an AE Camera layer IS its **Point of Interest** in parent space (`w_poi = M_par @ cam.anchor`, NOT subtracted).
+     - AE is **left-handed** (`+X` right, `+Y` down, `+Z` into screen): convert points via `(x - W/2, H/2 - y, -z)`, negate `rot_x(-deg)` when composing parent Null matrices, and convert AE `+rotZ` to Three.js `-rotZ`.
+     - Set `depthTest: false` + explicit `mesh.renderOrder` matching AE layer stacking on coplanar `z=0` planes so tilted 3D views never mis-sort transparent layers by center distance.
+   - Never tile a single background plane (`repeat(X, Y)`) unless AE actually uses `Motion Tile`/`Repetile` — match exact single-plane world width/height and rotation.
+   - Scope `Adjustment Layer` dim/grade shaders to the exact AE render order (`boardRT -> adj1DimShader -> compRT -> 3D foreground hero layers -> finalShader` with global `adj2Grade` + track matte iris).
+2. **Drop Shadows (`Collapse Transformations` Aware) & `ADBE Glo2` Glow**:
+   - Check `collapseTransformation` (`CT`) before converting AE Drop Shadow parameters: `CT=true` precomps evaluate Drop Shadow in **comp pixels**, while `CT=false` layers scale distance & softness into **world space** (`worldDistance`, `worldSoftness`). Always pad offscreen shadow canvases by `>= 2.5 * worldSoftness + worldDistance` so wide soft shadows (`>100px`) never clip at plane borders.
+   - For `ADBE Glo2`, honor `Glow Threshold` (`Threshold=255` in 8bpc emits zero glow!). For backlit device rims / dual-layer glows, pre-bake or composite an upscaled glow pass (`Screen`/`Add` blend) behind the sharp foreground frame instead of a flat CSS `box-shadow`.
+3. **In-WebGL 32-Bit Float (`THREE.FloatType`) Shutter Accumulation + `CT=True` Inner `MB=False` Rule**:
+   - **NEVER use FFmpeg `tmix=frames=N,select='not(mod(n\,N))'`** for AE shutter motion blur: `tmix` averages trailing `[n-N+1..n]`, so `mod(n,N)==0` mixes `N-1` subframes of frame `f-1` with `1` subframe of `f` (~0.8-frame lag, doubled moving text, and flash bleed across cuts).
+   - **Verified Fast-Path**: Accumulate shutter subframes **inside WebGL** using a `THREE.FloatType` ping-pong render target (`window.renderShutterFrame(base_t)`) spanning `[base_t + shutterStart .. base_t + shutterStart + shutterDur]` (matching `comp.shutterAngle` & `shutterPhase`), and pipe exact 1:1 target-FPS JPEGs across `4` parallel GPU Chromium workers (`--use-gl=angle --use-angle=d3d11 --enable-webgl --ignore-gpu-blocklist`) directly into FFmpeg (`-framerate <fps> -r <fps>`, `scale=in_range=pc:out_range=tv -color_range tv`, `~28–41s` for `39s @ 1080x1920`).
+   - **Adaptive Tap Counts (Zero Ghosting & Zero Iris Banding)**: Use `1` tap on static spans, `8` taps on gentle pans, `16` taps on fast whip-pans & rapid drops (with non-overlapping micro-taps — never double-span the shutter window), and **`16 × 4 = 64` analytical GLSL micro-taps** for fast sharp-edged Track Matte irises (`feather=0`) to completely eliminate concentric ring banding at near-zero GPU cost.
+   - **Hard-Cut Clamping**: Clamp subframe timestamps strictly within each shot's `[inPoint, outPoint]` cut boundary so bright flashes never bleed across hard cuts.
+   - **AE `CT=True` Inner `MB=False` Split-Scene Rule**: When a precomp has `CT=True`, AE ignores the precomp's `MB` switch and obeys each *inner* layer's `MB` switch. Split 3D rendering into `underScene` (`MB=True` -> `camSub`), `sharpScene` (`CT=True` inner `MB=False` -> `camBase` at `base_t`), `overScene` (`MB=True` -> `camSub`), and post-shutter `MB=False` overlays (e.g., `MB=False` Light Leaks rendered once at `base_t`) so razor-sharp precomps never blur during whip-pans.
+4. **Procedural AE Vector Light Leaks & Per-Cut Lip-Sync**:
+   - Instead of substituting unrelated stock film burns, render the AE light-leak comp's exact `timeRemap` + animated vector bezier paths onto padded 2D canvases with exact AE tints, directional/box blurs, `NORMAL` full-screen peak flash, and `ADD` colored flare tails.
+   - For embedded video clips (e.g., phone screens), compute base offset via `8kHz` mono PCM **NumPy FFT cross-correlation** (`irfft(rfft(ref) * conj(rfft(clip)))`), pre-extract deterministic JPEGs at target FPS (zero `<video>` seek lag), AND verify **every individual cut boundary** (`df in [-1, 0, +1]`) — multi-cut sequences can shift by 1 frame across internal splices even when Cut 1 is locked.
+
+### 7.4 Mandatory Post-Encode SSIM + Lag + Center-50% Jerk + 18-Frame A/B Gate & Radical Honesty
+
+Never stop at pre-encode screenshots — pipeline bugs (`tmix` lag, SBS frame trimming, color-range shifts) only appear on the **final encoded H.264 MP4s**:
+
+1. **Clean Editorial Side-by-Side & Exact Frame-Count Lock**:
+   - Stack a **separate `48px` pure `#000000` header bar** above `hstack` (`AE Original` | `Web Replica` in minimalist white type + `1px` center divider) so zero video pixels are obscured.
+   - Avoid combining redundant `fps=<N>` filters with `-shortest` on already constant-FPS inputs (can silently trim trailing frames); enforce `-r <fps> -frames:v <exact_frame_count>` so Side-by-Side matches source `nb_frames` 1:1.
+2. **Quantitative Parity Audit (Directly on Final Encoded MP4s)**:
+   - **Probe Gate**: `media_prep.py probe --loudness` — verify resolution, `SAR 1:1`, exact FPS & `nb_frames`, `h264 High`, `bt709 (tv)`, `fast_start_ok: true`, loudness target, and `48px` `#000000` SBS header bar.
+   - **Full-Duration SSIM & MAE**: Sample every `0.5s` across the entire duration; report overall mean/median AND explicitly list the **Worst 5 Seconds** (target `>= 0.90` overall SSIM for full `.aep`-backed 1:1 replicas).
+   - **Post-Encode Lag (`df in [-1, 0, +1]`) Cross-Correlation**: Test moving shots AND every embedded-video cut boundary directly on the encoded MP4; require `best_df == 0` everywhere (immediately catches `tmix` lag or single-frame cut drift).
+   - **Center-50% Motion Continuity & Jerk**: Verify `mean_diff`, `near_static %`, `mean_jerk`, and exact `max_jerk` peak timestamp match AE across both continuous pans (`near_static < 12%`) and drop transitions.
+   - **Text Stability Audit (`0.1s` Spacing)**: Sample every lyric reveal at `0.1s` intervals; verify mean A/B ROI pixel shift `< 1.0px` and high ROI SSIM (`>= 0.89`) to prove zero `loncat-loncat`.
+3. **18-Timestamp Dense Visual A/B Audit**:
+   - Extract an 18-frame side-by-side contact sheet from the **actual final `SideBySide.mp4`** covering intros/irises, lyric reveals, whip-pans, shadows, 3D inserts/lip-sync, light leaks, and outros, and inspect via `read_file` before delivery.
+4. **Radical Honesty Rule (No Overclaiming)**:
+   - Never claim "0% guesswork" or "1:1 parity" if any curve, asset, or effect is approximated — explicitly separate `.aep`-decoded truth from approximations, and never hide worst-case timestamps or failed lag checks.
