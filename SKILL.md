@@ -1,6 +1,8 @@
 ---
-name: STUDIO
-description: Local AI Video Studio — Talking-Head Auto-Editor, 24+ 2D/2.5D & AE kinetic MV rigs, ASCII/Glyph cinema, 19+ Three.js/Remotion 3D styles, media_prep.py, & video forensics.
+name: studio
+description: Local code-first AI Video Studio for Talking-Head auto-editing, 24+ 2D/2.5D & AE kinetic MV rigs, Motlab/HyperFrames/Remotion pipelines, ASCII/Glyph cinema, AE/PR-to-Web motion DNA, Zelva 2D-world/3D-camera, media_prep.py, and video forensics. Use when building code-driven web/3D/talking-head videos or dissecting reference videos. Do NOT use for scene_spec.json rendering (use samurai) or headless Blender PBR (use atelier).
+license: MIT
+compatibility: Python 3.10+, Node.js, Playwright, FFmpeg 6.1+
 ---
 
 # AI Video Studio (Unified Director & Local Production Suite)
