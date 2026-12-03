@@ -46,8 +46,8 @@ git clone https://github.com/triwahyu45/STUDIO.git ~/.claude/skills/STUDIO
 - `SKILL.md` — Router, non-negotiable production rules, & Self-Audit Gate
 - `scripts/analyze_footage.py` — Silence & viral clip scoring analyzer
 - `scripts/media_prep.py` — Media probe, TikTok/Reels/Shorts/YouTube HD exporter, contact-sheet dissector, & SSIM A/B comparator
-- `references/` — `talking-head-presets.md`, `mograph-24-styles.md`, `motion3d-19-styles.md`, `video-director-pipeline.md`, `rea-video-forensics.md`, `3d-kinematics-engine.md`, `vertical-9-16-recipes.md`, `remotion-and-story-shorts.md`, `open-source-video-stack.md`, `motlab-canvas-engine.md`, `ae-kinetic-mv-rig.md`, `ascii-glyph-cinema.md`, `ae-pr-to-web-translation.md`
+- `references/` — `talking-head-presets.md`, `mograph-24-styles.md`, `motion3d-19-styles.md`, `video-director-pipeline.md`, `rea-video-forensics.md`, `3d-kinematics-engine.md`, `vertical-9-16-recipes.md`, `remotion-and-story-shorts.md`, `open-source-video-stack.md`, `motlab-canvas-engine.md`, `ae-kinetic-mv-rig.md`, `ascii-glyph-cinema.md`, `ae-pr-to-web-translation.md`, `zelva-2d-world-3d-camera.md`, `web-2d-puppet-rig.md`
 
 ## When to Trigger / Search Keywords
 
-`studio`, `talking-head edit`, `reels`, `tiktok`, `youtube shorts`, `explainer video`, `remotion`, `tts`, `audio ducking`, `cut dead air`, `rea-video`, `VIDEO.md`, `shot breakdown`
+`studio`, `talking-head edit`, `reels`, `tiktok`, `youtube shorts`, `explainer video`, `remotion`, `tts`, `audio ducking`, `cut dead air`, `rea-video`, `VIDEO.md`, `shot breakdown`, `web 2d puppet`, `smart bone`, `webcodecs mp4`, `moho web`

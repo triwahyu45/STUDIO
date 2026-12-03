@@ -1,6 +1,6 @@
 ---
 name: studio
-description: Local code-first AI Video Studio for Talking-Head auto-editing, 24+ 2D/2.5D & AE kinetic MV rigs, Motlab/HyperFrames/Remotion pipelines, ASCII/Glyph cinema, AE/PR-to-Web motion DNA, Zelva 2D-world/3D-camera, media_prep.py, and video forensics. Use when building code-driven web/3D/talking-head videos or dissecting reference videos. Do NOT use for scene_spec.json rendering (use samurai) or headless Blender PBR (use atelier).
+description: Local code-first AI Video Studio for Talking-Head auto-editing, 24+ 2D/2.5D & AE kinetic MV rigs, full-web zero-install 2D/2.5D vector puppet rigs (Smart-Bone/IK/springs/WebCodecs), Motlab/HyperFrames/Remotion pipelines, ASCII/Glyph cinema, AE/PR-to-Web motion DNA, Zelva 2D-world/3D-camera, media_prep.py, and video forensics. Use when building code-driven web/3D/talking-head videos, 60fps browser puppet animation, or dissecting reference videos. Do NOT use for scene_spec.json rendering (use samurai) or headless Blender PBR (use atelier).
 license: MIT
 compatibility: Python 3.10+, Node.js, Playwright, FFmpeg 6.1+
 ---
@@ -28,6 +28,7 @@ Complete, 100% free local code-driven video production suite (FFmpeg, `faster-wh
 | **Procedural Python ASCII / Glyph Cinema** | [`references/ascii-glyph-cinema.md`](references/ascii-glyph-cinema.md) | Pure-CPU `NumPy`+`Pillow` split-screen Code-as-Cinema (`29,340` supersampled `6x8` glyphs + live-scrolling source IDE), woven stipple blocks, `np.cumsum` dual-radius bloom, & dithered rim lighting |
 | **AE, Premiere & Composer -> Web Motion DNA** | [`references/ae-pr-to-web-translation.md`](references/ae-pr-to-web-translation.md) | Empirical pacing (`1,513` cuts), AE/PR effect-to-web cookbook, AE Keyframe/Graph Editor engine (`Influence %`/Hold/Spatial Bezier), 8 AE expressions, 11-family transitions, & 16-bucket SFX |
 | **Zelva "2D World, 3D Camera" Pinned Animation** | [`references/zelva-2d-world-3d-camera.md`](references/zelva-2d-world-3d-camera.md) | Character turnaround sheets, timestamped keyframe "pins" (`0.5s` action density), 1-camera-move-1-clip causality, non-blended piecewise pin retiming, & sharpness/motion/timing numeric QA |
+| **Full-Web Zero-Install 2D/2.5D Vector Puppet Rig** | [`references/web-2d-puppet-rig.md`](references/web-2d-puppet-rig.md) | Single-HTML 60fps "Web-Moho" Bezier puppet: Smart-Bone 2.5D morphs, Z-order swaps, Flexi-Bind + 2-Bone IK, fixed-substep spring/wind physics, warm sepia 2-tone cel look, & client-side WebCodecs `mp4-muxer` export |
 
 ---
 
