@@ -1,6 +1,6 @@
 # Pure-Web Mobile OS MV Replication Kit
 
-Production blueprint for replicating or creating After Effects / Alight Motion-grade Mobile OS kinetic music videos using **100% pure HTML/CSS/SVG + genuinely fetched public web assets** (zero reference-video crops), deterministic `renderAt(t)` frame evaluation, parallel GPU-accelerated `6x` subframe RSMB rendering, and visual-first A/B parity QA.
+Production blueprint for replicating or creating After Effects / Alight Motion-grade Mobile OS kinetic music videos using **100% pure HTML/CSS/SVG + genuinely fetched public web assets** (zero reference-video crops), deterministic `renderAt(t)` frame evaluation, C² spline motion continuity, parallel GPU-accelerated `6x`/`8x` Gaussian-tent subframe RSMB rendering, and dense all-frame eye-comfort A/B parity QA.
 
 Pairs with [`scripts/fetch_web_mv_assets.py`](../scripts/fetch_web_mv_assets.py) and [`ae-kinetic-mv-rig.md`](ae-kinetic-mv-rig.md).
 
@@ -104,9 +104,25 @@ For 24fps extreme whip-pans, fast Recent Apps swipes, and vertical keyboard snap
    - Full-frame `Candidate-vs-Reference` SSIM/PSNR across all frames (never substitute self-SSIM).
    - If project folder names contain spaces, expose a space-free NTFS hardlink (`previews/<slug>.mp4`) for reliable HTTP 206 mobile preview playback.
 
+### All-Frame Eye-Comfort & Dense Motion QA Gate
+Auditing only 36–37 sparse keyframes hides mid-shot freezes, stop-and-go braking, and inverted pans (benchmark baseline: `mean_jerk=5.39` vs ref `2.66`, `93` dead-static frames vs ref `29`, `max_jerk=90.23`, `51` inverted-flow frames). Enforce this 4-step gate on every replication and production master:
+1. **Dense Pre-Edit Telemetry**: Extract **all-frame** optical flow, velocity, jerk, and `6` full-coverage contact strips across the entire clip before editing tracks so zero mid-shot stalls or wrong-way pans escape review.
+2. **C² Spline Continuity (No Stop-Start `evalTrack`)**: Replace multi-waypoint `easeInOut` `evalTrack` curves (which brake velocity to `0 px/s` at every intermediate waypoint) with **C² monotone Hermite / Catmull-Rom splines** plus continuous subtle 3D camera inertia.
+3. **`8x` Gaussian-Tent Subframe RSMB**: Replace harsh on/off SVG/CSS blur toggles and flat `6x` stepping with **`8x` weighted Gaussian-tent subframe `tmix`**:
+   ```text
+   tmix=frames=8:weights='1 2 4 6 6 4 2 1',select='eq(mod(n\,8)\,7)',setpts=N/(24*TB),scale=in_range=pc:out_range=tv:flags=lanczos,format=yuv420p
+   ```
+   Verified benchmark improvement: `mean_jerk=2.61` vs ref `2.66`, `max_jerk=40.31` vs `41.60`, `static=22` vs `29`, `frozen_vs_ref=0`, `SSIM +0.031`, `PSNR +0.61 dB`.
+4. **Numeric Motion Gate + Dual LR/TB A/B Video Delivery**:
+   - Require `cand_mean_jerk <= 1.25 * ref`, `cand_max_jerk <= 1.25 * ref`, `cand_static <= 1.4 * ref`, and `frozen_vs_ref == 0`.
+   - Auto-render BOTH **`hstack` (`1440x720`, Left=REF | Right=OURS, `*_ab_lr.mp4`)** AND **`vstack` (`720x1440`, Top=REF | Bottom=OURS, mobile-friendly `*_ab_tb.mp4`)** comparison MP4s with subtle corner pills and synced audio.
+
 ### Dead-Ends, Pitfalls & Verified Fixes
 | Pitfall | Root Cause | Verified Fix |
 | :--- | :--- | :--- |
+| **Mid-shot freezes, jerk spikes & inverted pans missed in QA** | Audited only ~37 sparse keyframes (`mean_jerk=5.39` vs `2.66`, `93` static vs `29`, `51` inverted-flow frames) | Run dense **all-frame** optical flow/velocity/jerk + `6` full-coverage strips; enforce `cand_mean_jerk <= 1.25 * ref`, `cand_max_jerk <= 1.25 * ref`, `cand_static <= 1.4 * ref`, `frozen_vs_ref == 0`, and auto-render `ab_lr` + `ab_tb` MP4s |
+| **Stop-and-go robotic braking inside shots** | Multi-waypoint `easeInOut` `evalTrack` drops velocity to `0 px/s` at every waypoint | Replace with **C² monotone Hermite / Catmull-Rom splines** + continuous subtle 3D camera inertia |
+| **Harsh blur popping / 24fps stepping strobing** | Binary on/off SVG/CSS blur triggers + flat `6x` shutter sampling | Use **`8x` weighted Gaussian-tent `tmix=frames=8:weights='1 2 4 6 6 4 2 1'`** and continuous velocity-scaled blur |
 | **Ghosting / text bleed on Frame 0** | `6x` `tmix` samples `ff > 0` where fast `expoOut` zoom-out already started moving | Lock Frame 0 transform + blur keys flat for **`ff <= 0.85`** |
 | **Control Center covers WhatsApp chat (`S07–S09`)** | Rendered `#ccpanel` as a fixed top overlay (`z-index: 20`) instead of bubble media | Embed Control Center DOM **inside** the outgoing `#1D7A46` green WhatsApp bubble |
 | **Inverted Control Center toggle layout** | Placed `.lab` above `.cir` and tinted active toggles green | Render **Circle TOP, Label BELOW**, with solid `#FFFFFF` active circle |
