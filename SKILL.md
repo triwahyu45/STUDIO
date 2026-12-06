@@ -16,6 +16,7 @@ Complete, 100% free local code-driven video production suite (FFmpeg, `faster-wh
 
 | Video Need | Primary Workflow & Reference | Key Output |
 | :--- | :--- | :--- |
+| **Motion Physics, Easing & Living Camera Engine** | [`references/motion-physics-engine.md`](references/motion-physics-engine.md) *(+ installed local `motion-physics-bible` kit)* | 12 motion axioms, exact `outExpo`/`inCirc`/spring/bounce math & Ease-IN handoff law, 5-layer log-zoom camera rig + trauma² fBm shake, ITU-R BT.1359 VO sync, sub-frame blur, & 9-check automatic motion QA |
 | **Agency Motion Craft (4 Looks & 2D->3D Morphs)** | [`references/motionsmith-agency-craft.md`](references/motionsmith-agency-craft.md) | 4 SFX-only Look Bibles (`SAAS-LAUNCH`, `KINETIC-EDIT`, `VOX-EXPLAINER`, `TALKING-HEAD-PRO`), 0-cut oversized UI camera, 2D-to-3D hardware morphs, Figma/halftone ripples, & Blender HD-2D `prompts.md` 3-cam loop |
 | **Talking-Head / Creator Edit / Longform Clipper** | [`references/talking-head-presets.md`](references/talking-head-presets.md) + [`scripts/analyze_footage.py`](scripts/analyze_footage.py) *(+ installed local ECC `video-editing` kit)* | 60fps/30fps MP4 with silence auto-cut, 5-dim viral clip scoring, cursor tracking, depth-text behind speaker (`DEPTH`, `LUMEN`), & 25 named effects |
 | **2D / 2.5D Voiceover Explainer** | [`references/mograph-24-styles.md`](references/mograph-24-styles.md) | Frame-synced 9:16 or 16:9 explainers across 24+ editorial, isometric, tech UI, folklore, retro, & map presets |
