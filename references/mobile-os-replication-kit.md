@@ -2,7 +2,7 @@
 
 Production blueprint for replicating or creating After Effects / Alight Motion-grade Mobile OS kinetic music videos using **100% pure HTML/CSS/SVG + genuinely fetched public web assets** (zero reference-video crops), deterministic `renderAt(t)` frame evaluation, C² spline motion continuity, parallel GPU-accelerated `6x`/`8x` Gaussian-tent subframe RSMB rendering, and dense all-frame eye-comfort A/B parity QA.
 
-Pairs with [`scripts/fetch_web_mv_assets.py`](../scripts/fetch_web_mv_assets.py) and [`ae-kinetic-mv-rig.md`](ae-kinetic-mv-rig.md).
+Pairs with [`scripts/fetch_web_mv_assets.py`](../scripts/fetch_web_mv_assets.py), [`scripts/homography_css3d_solver.py`](../scripts/homography_css3d_solver.py), [`scripts/pixel_anaglyph_audit.py`](../scripts/pixel_anaglyph_audit.py), and [`ae-kinetic-mv-rig.md`](ae-kinetic-mv-rig.md).
 
 ---
 
@@ -116,6 +116,11 @@ Auditing only 36–37 sparse keyframes hides mid-shot freezes, stop-and-go braki
 4. **Numeric Motion Gate + Dual LR/TB A/B Video Delivery**:
    - Require `cand_mean_jerk <= 1.25 * ref`, `cand_max_jerk <= 1.25 * ref`, `cand_static <= 1.4 * ref`, and `frozen_vs_ref == 0`.
    - Auto-render BOTH **`hstack` (`1440x720`, Left=REF | Right=OURS, `*_ab_lr.mp4`)** AND **`vstack` (`720x1440`, Top=REF | Bottom=OURS, mobile-friendly `*_ab_tb.mp4`)** comparison MP4s with subtle corner pills and synced audio.
+
+### No-Guessing 3D Rule (Homography + CSS-3D Solver & Red-Cyan Anaglyph Audit)
+Never hand-guess 3D camera or tumbling-object keyframes (`tx,ty,tz,rx,ry,rz,s`) or trust global thumbnail SSIM alone (a 30-70px layout shift can still score `SSIM ~0.63`).
+1. **Solve 3D Transforms from Reference**: Run [`scripts/homography_css3d_solver.py`](../scripts/homography_css3d_solver.py) (`OpenCV SIFT + RANSAC homography` with anchor + adjacent chaining fallback, decomposed via `SciPy least_squares` in exact Chromium `perspective(P) translate3d(...) rotateX/Y/Z scale(s)` convention, PCHIP-interpolated across blur frames).
+2. **Verify via Pixel-Diff & Red-Cyan Anaglyph**: Run [`scripts/pixel_anaglyph_audit.py`](../scripts/pixel_anaglyph_audit.py) (`R=REF, C=OURS`, white = pixel-locked) to measure `EdgeIoU` (dilated Canny IoU), `PixFlowCos` (pixel-wise Farneback directional cosine), `MagRatio`, and `SSIM180`/`SSIM270`, and inspect `anaglyph_3d_zoom.jpg` before any full `8x` render.
 
 ### Dead-Ends, Pitfalls & Verified Fixes
 | Pitfall | Root Cause | Verified Fix |
