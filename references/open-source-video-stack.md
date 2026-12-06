@@ -25,6 +25,7 @@ Distilled workflows and benchmarks from the 15 open-source GitHub repositories f
 | 15 | `zhuyansen/awesome-claude-video-skills` | **Active (★3k)** | 570 security-graded AI video repos & 16 end-to-end timed benchmarks (`agentskillshub.top`) |
 | 16 | `Leonxlnx/earshot` | **Installed (MCP)** | Local audio/foley studio (922 designs, 252 film SFX bank, 20 MCP tools, MIT) |
 | 17 | `Bodila51/opus-sound-layer` + `Openverse API` | **Reference / Zero-Key** | 1,139 CC0 recordings (`opus-sound-layer`) + 5.2M+ CC audio search (`api.openverse.org/v1/audio/`, no key) |
+| 18 | `dmtrKovalenko/fframes` | **Active (★5.9k, MIT) + Local `fframes-video` skill** | Rust + SVG (`svgr!`) + Skia GPU (`Metal`/`Vulkan`) programmatic video engine (`~10x` faster than CPU, zero Chromium DOM), live GPU preview, `fframes::three_d`, & `inspect --pops`/`onion`/`strip` agent QA CLI |
 
 ---
 
@@ -65,3 +66,18 @@ For generative diffusion video when cloning camera/subject motion from a referen
 
 - **Paste-A-Video Entry Point**: Accepts a reference video URL/file first, analyzes structure and pacing, then routes into one of 12 specialized agentic production pipelines (explainer, product demo, short-form, documentary, etc.).
 - **Local Complement**: Use OpenMontage's pipeline separation pattern (Research -> Script -> Asset Gen -> Timeline Assembly -> Multi-Provider Render) alongside our local Remotion/FFmpeg/Three.js Director stack.
+
+---
+
+## 6. Rust + Skia GPU Programmatic Video (`dmtrKovalenko/fframes`)
+
+> Runnable local companion skill (when installed): `skills/fframes-video/` (`SKILL.md` + `references/{api,design,3d,audio,captions}.md`). Use when building fast native Rust/SVG/Skia GPU videos without headless Chromium DOM overhead.
+
+- **Scaffold & Backend**: `cargo install --locked cargo-fframes && cargo fframes new my-video --format landscape|portrait|square|uhd --fps 30 --yes`. Defaults to Skia GPU (`Metal`/`Vulkan`, ~10x faster than `--backend cpu`, enables real-time `preview`). Windows links prebuilt FFmpeg 9 shared build (`FFMPEG_DIR` + `LIBCLANG_PATH` via LLVM).
+- **Zero-Allocation Inline Timelines**: Write `frame.animate(fframes::timeline!(...))` directly in `svgr!` attributes so the macro lifts & caches static easing runtimes once; leave spring end times open for natural settle (`SNAPPY 300/26`, `SOFT 150/18`, `BOUNCY 220/12`). Measure/wrap text via `frame.text_width` / `frame.text_break_lines` memoized in `OnceLock`; never animate `<rect>` from `width=0` (use hairline `0.5`).
+- **Pixel-First Agent QA Loop (Preview Over Re-Render)**:
+  1. `F timeline` -> verify scene/audio timing structure.
+  2. `F inspect` (exit code 2 on missing glyphs, clipped text, zero-sized rects, bad transforms) and **`F inspect --pops`** (detects single-frame visual pops/jumps and prints exact `frame ... --crop ...` commands).
+  3. `F strip <scene> -n 12` (contact sheet), `F frame 3s --crop x,y,w,h --ids` (zoomed detail + element ID outlines), and **`F onion "Scene@0..Scene@1s" -n 6`** (blended onion-skin trajectory check for easing/overshoot/stagger).
+  4. `F preview <t>` -> real-time GPU preview with audio at the exact edited second; run full `F render` only for final export.
+- **Anti-Slop Test**: Inspect a strip and ask *"Would this video still work for a different product with only the text changed?"* — if yes, redesign the visual concept and bespoke motion, not just the palette.
