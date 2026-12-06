@@ -26,6 +26,7 @@ Distilled workflows and benchmarks from the 15 open-source GitHub repositories f
 | 16 | `Leonxlnx/earshot` | **Installed (MCP)** | Local audio/foley studio (922 designs, 252 film SFX bank, 20 MCP tools, MIT) |
 | 17 | `Bodila51/opus-sound-layer` + `Openverse API` | **Reference / Zero-Key** | 1,139 CC0 recordings (`opus-sound-layer`) + 5.2M+ CC audio search (`api.openverse.org/v1/audio/`, no key) |
 | 18 | `dmtrKovalenko/fframes` | **Active (★5.9k, MIT) + Local `fframes-video` skill** | Rust + SVG (`svgr!`) + Skia GPU (`Metal`/`Vulkan`) programmatic video engine (`~10x` faster than CPU, zero Chromium DOM), live GPU preview, `fframes::three_d`, & `inspect --pops`/`onion`/`strip` agent QA CLI |
+| 19 | `shinyobjectz/raea` | **Active (★5.8k, FSL->Apache-2.0) + Local `raea` skill** | React/TS compositions rendered natively on GPU via Rust + Bevy (no browser; `10–20x` faster on complex scenes), 3D/Gaussian splats/playable games, local SFX, & `brief.ts` + `raea check` QA |
 
 ---
 
@@ -81,3 +82,14 @@ For generative diffusion video when cloning camera/subject motion from a referen
   3. `F strip <scene> -n 12` (contact sheet), `F frame 3s --crop x,y,w,h --ids` (zoomed detail + element ID outlines), and **`F onion "Scene@0..Scene@1s" -n 6`** (blended onion-skin trajectory check for easing/overshoot/stagger).
   4. `F preview <t>` -> real-time GPU preview with audio at the exact edited second; run full `F render` only for final export.
 - **Anti-Slop Test**: Inspect a strip and ask *"Would this video still work for a different product with only the text changed?"* — if yes, redesign the visual concept and bespoke motion, not just the palette.
+
+---
+
+## 7. React/TS-on-Rust+Bevy Native GPU Engine (`shinyobjectz/raea`)
+
+> Runnable local companion skill (when installed): `skills/raea/` (`SKILL.md` + `motion/`, `3d/`, `craft/`, `reference/` guides, 126 files). Use when authoring videos, 3D scenes, matchmove, or playable ads in **React/TypeScript** while rendering natively on local GPU without headless Chromium.
+
+- **Architecture & Speed**: Each composition is a pure function of frame `N` written in React/TS and rendered directly on GPU via Rust + Bevy (can export MP4, render single inspection frames, or run live as a playable game/ad). Benchmark: `1,079` frames in `7.2s` vs `25s` Remotion / `34.5s` HyperFrames (`10–20x` faster on heavy footage/3D).
+- **Project Discipline (`brief.ts` as Root)**: Organize inside workspace/project folders (`compositions/`, `assets/`, `out/`). Every composition, check, or component must be reachable from `brief.ts` (unreachable files fail `raea check`).
+- **Headless Agent Loop**: `raea workspace --json` / `raea project --json` -> plan tasks in `brief.ts` (`raea goal tasks`) -> author TSX + `raea make` assets (`sounds`, `motion`, `splat`, `bake`, `component`) -> `raea render` (auto-runs `raea check` and writes `OUT.check.json` with exact `ERROR` fixes) -> inspect frames & deliver (`raea check --at done`).
+- **Caveats**: Canary release (`0.1.0-rc1`) with frequent updates, Windows is the newest platform (verify with `raea doctor`), and license is FSL (converts to Apache-2.0 two years after each release).
