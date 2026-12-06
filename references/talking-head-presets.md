@@ -53,9 +53,9 @@ Design tokens reverse-engineered for 1080×1920 (9:16) and 1920×1080 (16:9) tal
 
 ---
 
-## Pro Named Effects Library (15 MotionSmith-Inspired Effects)
+## Pro Named Effects Library (25 Modular Effects)
 
-Reusable modular effects you can mix into any talking-head or motion-graphic cut:
+Reusable modular effects you can mix into any talking-head or motion-graphic cut (pair with [`references/motionsmith-agency-craft.md`](motionsmith-agency-craft.md) for full 4-look bibles & 0-cut camera choreography):
 
 | Effect ID | Visual Behavior | Implementation Recipe |
 | :--- | :--- | :--- |
@@ -74,3 +74,13 @@ Reusable modular effects you can mix into any talking-head or motion-graphic cut
 | **`serif-accent` / `italic-lead-in` / `name-tag`** | Small bold lead + glowing red italic serif word; light italic lead over bold italic word behind head; thin red bar + mono-caps speaker name + small title | Mix grotesque + italic `Playfair Display` + `JetBrains Mono` uppercase tag |
 | **`face-track-brackets` + `blur-in-words` + `follow-pill-endcard`** | Corner HUD tracking brackets on face, Gaussian `8px->0px` de-blur word entrance, animated `Follow -> Following` pill + cursor click, and footage-shrink-to-avatar end card | Animated corner SVGs + `filter: blur()` keyframe + centered rounded-square end card |
 | **`circular-iris-orbit`** | Circular speaker iris mask centered inside glowing concentric orbital rings with floating topic pills | `clip-path: circle(22%)` + rotating dashed/glowing SVG rings + orbiting pill badges |
+| **`tonal-flip-ribbon-insert`** | Instant 2–3s luminance flip from dark studio (`#060404`) to bright ivory (`#F2F0EC`) with glossy diagonal 3D ribbon + brushed-chrome hero word + splitting proof tiles | Bright vignette cutaway + animated SVG/3D ribbon spline + metallic gradient bevel text + tile clone along path |
+| **`selective-dof-device-hud`** | Handheld phone footage blurs selectively on thumb tap while translucent dark-glass top KPI HUD snaps sharp with live counter + orange top hairline | Masked `filter: blur(8px)` on live footage + sharp glass HUD (`border-top: 2px solid #F25C2A`) + rolling counter |
+| **`red-block-wipe`** | Solid crimson block wipes left-to-right over hidden word then wipes away right-to-left revealing bold uppercase text | Accent `div` `scaleX(0->1)` (`origin: left`, text hidden) -> reveal text -> `scaleX(1->0)` (`origin: right`) |
+| **`figma-selection-and-halftone-ripple`** | Design-tool 8-handle blue selection box zooms into live UI click, exploding outward in an expanding radial halftone dot wave | `1.5px solid #3B82F6` box + 8 `7x7` handles + Canvas2D/GLSL radial dot wave `clamp((waveR - dist)/bandW, 0, 1)` |
+| **`before-after-slider`** | Interactive vertical divider handle glides across frame comparing raw/old vs graded/new view with corner labels | Animated `clip-path: inset(0 X% 0 0)` + `2px` divider bar + circular left/right chevron knob |
+| **`crt-graph`** | Retro glowing phosphor line/bar chart with faint scanlines, vignette bloom, and animated plot draw-on | Dark CRT surface + `1px` repeating scanline overlay + glowing SVG `strokeDashoffset` + radial drop-shadow |
+| **`digital-punch-in`** | Crisp micro-stepped punch-in (`1.00 -> 1.12 -> 1.24`) synced to stressed syllables with 2-frame velocity smear | Hold/snap scale keyframes (`2–3` frames) + subtle X/scale motion blur + low thump SFX |
+| **`color-dial-grade`** | Floating rotary color-wheel/exposure dial turns in real time as footage grades from flat log to warm cinema | Animated SVG dial needle/arc synced to CSS/FFmpeg `contrast`/`saturate`/`hue-rotate` LUT ramp |
+| **`focus-pull-label`** | Callout tag & hairline leader pull sharp from `10px` defocus onto a specific prop/region while background softens | Animated `blur(10px->0px)` + `scale(1.06->1.0)` on floating badge + SVG elbow connector dot |
+| **`beat-track-markers` & `comment-bubble-reply`** | Timeline playhead sweeps across vertical beat markers triggering cuts/pops; authentic social comment bubble pops in with nested creator reply | Horizontal scrubber ruler + beat ticks synced to `words[]` / SFX beats; stacked rounded avatar reply cards |
