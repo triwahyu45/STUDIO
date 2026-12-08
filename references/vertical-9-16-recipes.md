@@ -136,3 +136,24 @@ End-to-end local recipe for 45–60s Indonesian tech/coding explainers (TikTok/R
 | **`yt-1080`** | `1920×1080` (16:9) | `60` | High L4.2 | `15 Mbps` | `30` | AAC `320k` | Standard 1080p60 SDR (`bt709`) |
 | **`yt-1440`** | `2560×1440` (16:9) | `60` | High L5.1 | `28 Mbps` | `30` | AAC `320k` | Triggers YouTube's higher-bitrate **VP9/AV1** tier |
 | **`yt-4k`** | `3840×2160` (16:9) | `60` | High L5.2 | `65 Mbps` | `30` | AAC `320k` | 4K60 SDR (`53–68 Mbps` recommended by YouTube) |
+
+---
+
+## 8. Fast CPU Cartoon VO-to-MP4 Architecture (Illustration-First 9:16 Pattern)
+
+Reference architecture for lightweight, zero-browser CPU explainers rendered purely with `Pillow` + `NumPy` + `FFmpeg` (also available turnkey via the local `edu-vo-motion` kit):
+
+- **Dual-Granularity Pause-Snapped Beat Alignment**:
+  - Run two-pass RMS energy VAD on 16 kHz mono audio: coarse sentence gaps (`min_gap=0.28s, pad=0.05s`) and fine clause pauses (`min_gap=0.10s, min_speech=0.06s, pad=0.0`).
+  - Split STT windows `<= 27s` strictly at the longest silence inside `[start+8s, start+27s]` so Whisper/ONNX never cuts mid-phrase.
+  - Format proofread narration (`beats.txt`) as 1 visual clause per line (~3–10 words) with **blank lines** marking spoken sentence breaks; run dynamic-programming alignment weighted by vowel/CJK syllable weight (`max(1.0, vowels + 0.15 * len)`) so sentence boundaries snap deterministically to real audio pauses without word-level STT timestamps.
+- **Fixed Safe-Zone + Auto-Shrink `1080×1920` Contract**:
+  - Reserve safe bounds (`x108–971, y108–1665`), a fixed highlight caption plate (`x216–863, y1348–1422`), stage illustration space strictly above (`y170–1306`) with automatic scale-down if content overflows, and a mascot anchor below (`y > 1422`).
+  - Render a 1-frame-per-scene `--sheet --guides` contact sheet first to catch text collisions or overflow warnings before running full H.264 encode (`~1.5s` render per video second on CPU).
+- **10 Semantic Educational Layouts & Orbital Composition**:
+  - Choose layouts by rhetorical role: `title`, `hero`, `term` (`glyph` + reading + meaning), `items` (1–3 wide rows / 4–6 grid), `steps`, `compare` (split A vs B), `stat`, `example` (`*word*` inline highlight), `formula` (monospace code/math), and free `scene` supporting parent-indexed orbital items (`around`, `radius`, `speed`, `tilt`).
+- **Audio-Envelope Lip-Sync Mascot**:
+  - Decode VO to 8 kHz mono `f32le` via `ffmpeg`, normalize per-frame RMS energy against the 92nd percentile, smooth with a 3-tap `[0.25, 0.5, 0.25]` kernel, map loudness to 3 discrete mouth poses (`<0.18`, `<0.55`, `>=0.55`), and layer periodic blinks (`t % 3.4 < 0.14`) and gaze shifts.
+- **Zero-Asset Pentatonic Procedural SFX**:
+  - Synthesize clean `pop`, `chime`, `boing`, two-note `tinkle` (subtle inter-scene accent instead of noisy whooshes), and `tick` in pure NumPy, pitched across major-pentatonic ratios (`[1.0, 1.122, 1.26, 1.498, 1.682]`) with a `0.11s` minimum cooldown gap.
+- **Windows Font Fallback**: Bundle a local `.ttf` for Latin UI/captions and resolve Windows system fonts (`C:\Windows\Fonts\consola.ttf` / `msyh.ttc`) cleanly when Linux `fc-match` is unavailable.
