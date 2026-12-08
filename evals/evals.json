@@ -1,0 +1,42 @@
+{
+  "skill_name": "studio",
+  "version": "1.0",
+  "evals": [
+    {
+      "id": 1,
+      "type": "positive",
+      "prompt": "Bikinin video musik kinetic typography 9:16 60fps yang sinkron ketukan lagu pakai HTML/CSS/SVG + Playwright + FFmpeg subframe motion blur.",
+      "expected_trigger": "studio"
+    },
+    {
+      "id": 2,
+      "type": "positive",
+      "prompt": "Auto-edit video talking head 10 menitku: potong bagian hening otomatis, kasih teks di belakang pembicara, lalu export 60fps MP4.",
+      "expected_trigger": "studio"
+    },
+    {
+      "id": 3,
+      "type": "positive",
+      "prompt": "Bantu bedah video referensi TikTok ini frame demi frame, buat sheet A/B compare, dan replikasi animasi Mobile OS UI-nya 100% pure web tanpa crop frame.",
+      "expected_trigger": "studio"
+    },
+    {
+      "id": 4,
+      "type": "negative",
+      "prompt": "Render adegan 3D botol parfum photorealistic pakai Cycles PBR lighting di Blender headless (.blend) dari Python bpy.",
+      "expected_alternatives": ["atelier"]
+    },
+    {
+      "id": 5,
+      "type": "negative",
+      "prompt": "Render file scene_spec.json yang sudah jadi langsung ke MP4 pakai engine samurai.",
+      "expected_alternatives": ["samurai"]
+    },
+    {
+      "id": 6,
+      "type": "task",
+      "prompt": "Jelaskan 3 langkah QA wajib sebelum rilis MP4 final untuk video kinetic MV 9:16 menurut standar STUDIO.",
+      "expected_output": "Menyebutkan probe angka terlebih dahulu (media_prep.py probe --loudness untuk cek resolusi/fps/H.264/AAC/-14 LUFS), render contact sheet/preview visual untuk cek overlap/clip/halo, dan batas safe margin 9:16 (top >= 14%, bottom <= 78%, right >= 120px)."
+    }
+  ]
+}

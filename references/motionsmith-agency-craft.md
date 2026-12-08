@@ -1,10 +1,10 @@
-# Agency Motion Craft — 4 Complete Look Bibles, 0-Cut 2D-to-3D Morphs & Hybrid HD-2D
+# Agency Motion Craft — 6 Complete Look Bibles, 0-Cut 2D-to-3D Morphs & Hybrid HD-2D
 
 Production blueprint distilled from forensic analysis of agency-grade SaaS launch, kinetic edit, Vox documentary, and talking-head reels. Designed for 100% free local execution (`Remotion` / `Three.js` / `ATELIER` Blender / `SONIC` `earshot` SFX / `NOVA` Colab GPU) — zero paid SaaS motion tools.
 
 ---
 
-## 1. The 4 Agency Look Bibles (30fps, `-14 LUFS`, SFX-Only Default)
+## 1. The 6 Agency Look Bibles (30fps, `-14 LUFS`, SFX-Only Default)
 
 Never prompt an agent for a raw "make a motion graphic" (produces a title + fade). Always lock ONE complete Look Bible first:
 
@@ -14,6 +14,8 @@ Never prompt an agent for a raw "make a motion graphic" (produces a title + fade
 | **`KINETIC-EDIT`** | Deep saturated radial stages (`#D85A0A->#4A1404`, `#B8121B->#2A0406`, `#120806`) + micro pixel embers/bokeh; strict 1 hot accent (`#E84855` / `#F02E38`) | Type lives **inside the scene**: depth-sandwiched behind desk/silhouette while hero word crosses in front, 3D cylindrical orbiting text around sprites, giant two-tone word stacks, flat color poster stages | Portal zoom-through laptop/phone screens, red block-wipe reveals, horizontal color-channel smear entrances, 3D diagonal 5-card carousel fan, micro-icons bobbing on **12fps (`on 2s`)**; **SFX-only (no music)** |
 | **`VOX-EXPLAINER`** | Tactile desk collage: scanned paper/cardboard, vintage newspapers, old manuscripts, antique maps, archival industry/city/machine cutouts (source free via Wikimedia Commons, Library of Congress, Internet Archive, or generated via `prompts.md`) | Editorial serif + bold condensed sans + mono date/evidence stamps; physical charts/tags casting desk shadows + highlighter wipes marking the exact claim | Shape-chained transitions, documentary camera panning over multi-plane flat layers, animated **partly on 2s (12–15fps)** for handmade stop-motion texture; tight VO (~3.7 words/s) + **SFX-only** (paper rustle, marker swipe, shutter click) |
 | **`TALKING-HEAD-PRO`** | Low-key dark studio (`#060404`) OR natural atrium + single warm accent (`#F25C2A`) or 2 muted pastels (`#B794F4` + `#7DD3FC`); **deliberate 2–3s Tonal-Flip B-Roll Resets** to bright ivory (`#F2F0EC`) | Unified caption system: chest-height 1–3 minimal white words OR dual-tier small italic lead-in over massive uppercase/chrome impact word; rotoscoped behind-subject depth words (`EXPERT`, `50+`, `YOU.`) | Minimal hard cuts; whip-pan motion blur, selective-DOF live phone HUD, circular iris orbital cutout, 4-corner face reticle, interactive `Follow->Following` cursor click, avatar-collapse end-card; **SFX-only (no music)** |
+| **`DARK-GRID-UI`** | Obsidian void (`#020206`) + persistent bottom 35% 3D perspective wireframe grid floor + chapter-morphing volumetric radial glow (`#E01E49` crimson / `#2563EB` cobalt / `#D97706` amber / `#2DD383` emerald / `#35BCA1` cyan) + tonal-flip pure-white style-sheet card | `Inter` bold white + **italic editorial serif inside glowing `#E01E49` pill**; 1–3 word uppercase boxed karaoke captions at `78%` Y (`#FFFFFF` inactive / `#FFE63B` active word pill, black text) | 0-cut continuous stage (`1.5–3.5s` micro-beats); curved-path interactive cursor clicks, 2x2 dashed-slot bento unlocks, laser scan extraction, glowing Bezier node wires, DM/comment end-card; `-14 LUFS`, `LRA ~3 LU`, VO + crisp UI micro-SFX (full spec: [`dark-grid-ui-explainer.md`](dark-grid-ui-explainer.md)) |
+| **`EDITORIAL-DATA-REEL`** | Matte dark drafting checkerboard (`#0F1211`) + strict 3-color neo-brutalist system: `#FFFFFF` surfaces with `2px–3px` `#0B0B0B` outlines, `#F6DA2B` signal yellow accent, & `#CA715B` pixel-art mascot guide | Bold clean sans inside `#FFFFFF` pill (`2px solid #0B0B0B`, `78%` Y) with active/keyword boxed in `#F6DA2B`; top-left chapter pill, top-right mono citation/date stamp, bottom scrubber + Zeigarnik `[PREMIUM ?]`/`[STEP 4 ?]` badges | 0-cut continuous world (`AVG_DIFF ~11`); 20-bar spectrum staircase, 10x10->20x20 waffle morph, 2D physics debris flood, bar-to-card live upgrade + `PREMIUM` stamp slam, `Reel.tsx` meta code-explosion climax; `-14 LUFS`, `LRA ~2 LU`, VO + tactile foley (full spec: [`editorial-data-reel.md`](editorial-data-reel.md)) |
 
 ---
 

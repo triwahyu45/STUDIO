@@ -94,3 +94,5 @@ When footage includes a talking head or voiceover track:
    - (5) green `#00FF00` chroma-key halo.
    Fix all defects, then run final render and verify `MP4` with `ffprobe` (resolution, fps, H.264/AAC) before delivering.
 4. **Fast `--qa-only` 5-Point Calibration & 30fps Draft -> 60fps Final:** Run a fast `--qa-only` pass (~15s) outputting `qa_sheet.jpg` + `cover.png` (4:5 safe check) to audit 5 points: (1) header/logo margin, (2) 2D B-roll clear of character head, (3) 3D character/prop proportions, (4) bottom-safe subtitles locked to canonical script spelling, and (5) visual/pose/background variety every `<= 3s`. Use `30fps` for motion drafts and `60fps` (`1080×1920`, H.264 + AAC) for the approved final render.
+5. **Blind Adversarial Visual QA & Honest Metrics (`vision-anti-sycophancy` & `orbit-v2-anti-cheating`):** Never send leading YES/NO checklists to a vision critic (causes rubber-stamp hallucinations); always ask for blind LEFT-vs-RIGHT literal pixel descriptions (size, color, position, overlap, lag), always report true candidate-vs-reference metrics (never temporal self-SSIM), and never crop `ref_frames/` as shortcut assets.
+
