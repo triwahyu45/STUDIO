@@ -43,6 +43,7 @@ Complete, 100% free local code-driven video production suite (FFmpeg, `faster-wh
 2. **Audio & Loudness**: Prefer **SFX-ONLY (no music)** for SaaS Launch & Vox Editorial cuts, or duck BGM under narration; verify `-14 LUFS` & H.264/AAC via `ffprobe`.
 3. **Safe Margins (9:16)**: Keep captions inside `top >= 14%`, `bottom <= 78%`, `right >= 120px` on `1080x1920`.
 4. **`KURA` Pick-First 3D Asset Loop**: Always query `kura` MCP (`search_assets`) first -> pick local or `fetch_cc0_asset` -> build procedural `.js` only when missing and persist via `save_asset` -> on user revision, call `revise_asset` so upgrades persist for all future videos.
+5. **Color Matrix & Social Playback Parity**: Convert Playwright/CDP MJPEG frames with `scale=in_color_matrix=bt601:out_color_matrix=bt709:in_range=pc:out_range=tv` (never stamp `-colorspace bt709` onto unconverted BT.601 pixels). For looping social exports, add player-safe audio micro-fades (`150–250ms` out / `80–150ms` in) and choose native `30fps` (`8×` `180°` blur, `6–8 Mbps`) or lean `60fps` (`<=7–8 Mbps`, `6×` blur) to stay smooth across 30fps fallbacks.
 ---
 
 ## Mandatory Self-Audit & Revise-Before-Delivery Gate
