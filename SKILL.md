@@ -51,3 +51,7 @@ Complete, 100% free local code-driven video production suite (FFmpeg, `faster-wh
 Before delivering any video:
 1. Run `python -B scripts/media_prep.py probe <out.mp4> --loudness` first (**numbers-before-eyes** — verifies resolution, fps, H.264/AAC, `fast_start_ok`, `< 72 MB`, and `-14 LUFS` in 1 call before loading images).
 2. Render a fast test pass / contact sheet (`media_prep.py dissect` or `ab-compare`) and inspect via `read_file` for text overlap, cropped push-ins, hard effect edges, or `#00FF00` halos; fix defects and re-verify before final delivery.
+
+## Feedback & Learning (Opt-In)
+- Only when `~/.config/arsenal/feedback.json` exists with `"enabled": true`, offer to report verified bugs or generalizable learnings via `python -B ~/.config/arsenal/report_feedback.py --skill STUDIO --kind bug|learning --title "..." --summary "..." [--fix "..."] [--submit]`.
+- Zero silent telemetry: always redact secrets/paths, show preview, and obtain explicit user approval before submitting or creating a PR.

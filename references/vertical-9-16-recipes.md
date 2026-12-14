@@ -157,3 +157,23 @@ Reference architecture for lightweight, zero-browser CPU explainers rendered pur
 - **Zero-Asset Pentatonic Procedural SFX**:
   - Synthesize clean `pop`, `chime`, `boing`, two-note `tinkle` (subtle inter-scene accent instead of noisy whooshes), and `tick` in pure NumPy, pitched across major-pentatonic ratios (`[1.0, 1.122, 1.26, 1.498, 1.682]`) with a `0.11s` minimum cooldown gap.
 - **Windows Font Fallback**: Bundle a local `.ttf` for Latin UI/captions and resolve Windows system fonts (`C:\Windows\Fonts\consola.ttf` / `msyh.ttc`) cleanly when Linux `fc-match` is unavailable.
+
+---
+
+## 9. Multi-Style Code-Driven Explainer Engine Patterns (Swappable Styles + Procedural Audio)
+
+Distilled architectural patterns for building 50+ swappable faceless explainer styles on a single deterministic engine (also available turnkey via local `motion-styles`, `directing-stickman-videos`, and `faceless-shorts-creator`):
+
+- **Swappable Style-Contract API (`MS.register` Pattern)**:
+  - Decouple story scenes from visual skinning by enforcing one uniform primitive contract across all styles: `background`, `title`, `label`, `arrow`, `box`, `counter`, `emphasis`, `transition`, and `finish`.
+  - **Pure-Function Determinism**: Every frame is `draw(ctx, W, H, t, S)` using seeded PRNG/noise only (never `Math.random()`), with static paper/grain/surface textures cached once.
+  - **Mandatory Medium Finishing Pass**: Never skip the final `S.finish` pass (paper grain, ink pooling, CMYK misregistration, CRT scanlines, or bloom) — it is what separates authentic medium craft from flat vector templates.
+- **Zero-Asset `OfflineAudioContext` Procedural Score**:
+  - Synthesize deterministic SFX (`pop`, `stamp`, `thud`, `whoosh`, `scribble[marker/chalk/pencil/brush]`, `type`, `count`, `riser`, `glitch`) plus subtle ambient beds (`room`, `tape`, `hum`, `vinyl`, `space`) through a master limiter, dropping beds automatically when `--voiceover` narration is present and muxing via `amix=inputs=2:normalize=0`.
+- **Phone-Legibility & Storyboard-Stills Precheck**:
+  - Enforce minimum readable scales on mobile (`headlines >= 44px`, `labels >= 28px`, `key numbers >= 64px` at 720p, proportionally scaled for `1080×1920`).
+  - Avoid em/en dashes (`—`/`–`) in on-screen explainer copy (reads as AI-generated).
+  - Always render 5–6 beat stills (`--stills 1,3,5,7,9,11`) and inspect visually before committing to a full MP4 encode.
+- **Native Dual-Format (16:9 & 9:16) & Causal Motion Gates**:
+  - Never lazily crop 16:9 into 9:16; author portrait focal regions, 1–2 line semantic captions, and full-body/close-up framing natively.
+  - Enforce `<= 3s` maximum dwell per unchanged principal picture state (micro-zooms or subtitle ticks do not reset visual dwell) and tie every graphic/connector event to spoken narration beats (Whisper word stamps).
