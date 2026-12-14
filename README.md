@@ -4,6 +4,14 @@ AI Agent Skill for **Antigravity**, **Claude Code**, and **OpenAI Codex**. End-t
 
 ---
 
+## Real Output Showcase (100% Local Code-to-MP4, 60fps)
+
+| *The Cure* — 3D Curved OLED VS Code MV | *Arduino `delay()` vs `millis()`* — 9:16 Explainer | *LKS 2026 Fase C1* — Engineering Explainer |
+| :---: | :---: | :---: |
+| ![The Cure VS Code MV](https://raw.githubusercontent.com/triwahyu45/ARSENAL/main/assets/showcase/showcase_the_cure.jpg) | ![Arduino Delay vs Millis](https://raw.githubusercontent.com/triwahyu45/ARSENAL/main/assets/showcase/showcase_delay_millis.jpg) | ![LKS 2026 Fase C1](https://raw.githubusercontent.com/triwahyu45/ARSENAL/main/assets/showcase/showcase_lks_c1.jpg) |
+
+---
+
 ## Quick Install (Claude Code / Codex / Antigravity)
 
 Clone this skill into your agent's global or project skills directory:
