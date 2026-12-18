@@ -1,5 +1,7 @@
 # STUDIO — Local AI Video Director & Production Suite
 
+![STUDIO preview](social-preview.jpg)
+
 AI Agent Skill for **Antigravity**, **Claude Code**, and **OpenAI Codex**. End-to-end local video production: talking-head auto-editor (20 presets + depth-text), 24+ 2D/2.5D motion graphics, 19+ procedural 3D Three.js styles, multi-provider TTS, BGM ducking, and 9:16 vertical kinematics.
 
 ---
