@@ -16,6 +16,7 @@ Complete, 100% free local code-driven video production suite (FFmpeg, `faster-wh
 
 | Video Need | Primary Workflow & Reference | Key Output |
 | :--- | :--- | :--- |
+| **Product reveals, UI and type transitions** | [Motion handoffs](references/motion-handoffs.md) | Two-shot proof, anchor tracking, matte timing and final-frame checks |
 | **Motion Physics, Easing & Living Camera Engine** | [`references/motion-physics-engine.md`](references/motion-physics-engine.md) *(+ installed local `motion-physics-bible` kit)* | 12 motion axioms, exact `outExpo`/`inCirc`/spring/bounce math & Ease-IN handoff law, 5-layer log-zoom camera rig + trauma² fBm shake, ITU-R BT.1359 VO sync, sub-frame blur, & 9-check automatic motion QA |
 | **Agency Motion Craft (6 Looks & 2D->3D Morphs)** | [`references/motionsmith-agency-craft.md`](references/motionsmith-agency-craft.md) + [`references/dark-grid-ui-explainer.md`](references/dark-grid-ui-explainer.md) + [`references/editorial-data-reel.md`](references/editorial-data-reel.md) | 6 Look Bibles (`SAAS-LAUNCH`, `KINETIC-EDIT`, `VOX-EXPLAINER`, `TALKING-HEAD-PRO`, `DARK-GRID-UI`, `EDITORIAL-DATA-REEL`), 0-cut oversized UI camera, 2D-to-3D hardware morphs, Figma/halftone ripples, & Blender HD-2D `prompts.md` 3-cam loop |
 | **Talking-Head / Creator Edit / Longform Clipper** | [`references/talking-head-presets.md`](references/talking-head-presets.md) + [`scripts/analyze_footage.py`](scripts/analyze_footage.py) *(+ installed local ECC `video-editing` kit)* | 60fps/30fps MP4 with silence auto-cut, 5-dim viral clip scoring, cursor tracking, depth-text behind speaker (`DEPTH`, `LUMEN`), & 25 named effects |
@@ -44,6 +45,8 @@ Complete, 100% free local code-driven video production suite (FFmpeg, `faster-wh
 3. **Safe Margins (9:16)**: Keep captions inside `top >= 14%`, `bottom <= 78%`, `right >= 120px` on `1080x1920`.
 4. **`KURA` Pick-First 3D Asset Loop**: Always query `kura` MCP (`search_assets`) first -> pick local or `fetch_cc0_asset` -> build procedural `.js` only when missing and persist via `save_asset` -> on user revision, call `revise_asset` so upgrades persist for all future videos.
 5. **Color Matrix & Social Playback Parity**: Convert Playwright/CDP MJPEG frames with `scale=in_color_matrix=bt601:out_color_matrix=bt709:in_range=pc:out_range=tv` (never stamp `-colorspace bt709` onto unconverted BT.601 pixels). For looping social exports, add player-safe audio micro-fades (`150–250ms` out / `80–150ms` in) and choose native `30fps` (`8×` `180°` blur, `6–8 Mbps`) or lean `60fps` (`<=7–8 Mbps`, `6×` blur) to stay smooth across 30fps fallbacks.
+   - For Instagram Reels on the user's account, prefer constant 30 fps unless requested otherwise. For fast kinetic edits that judder, test eight real subframes per frame with a wider exposure. Sample the animation at i + 0.84*(k+0.5)/8 in 30 fps frame units for k=0..7. Feed the samples at 240 fps through `tmix=frames=8:weights='1 2 4 6 6 4 2 1',select='eq(mod(n,8),7)',setpts=N/(30*TB)` and export at 30 fps. Keep text sharp by checking fast pans at phone size and shortening exposure if needed.
+   - Verify sorted MP4 video timestamps against i/30 within one stream timebase tick with ffprobe. Compare optical flow at matched times (every second frame of a 60 fps reference). Inspect lyric handoffs in the encoded file and fade outgoing text before the next layer covers it. Local QA does not test Instagram transcoding.
 ---
 
 ## Mandatory Self-Audit & Revise-Before-Delivery Gate
@@ -52,6 +55,15 @@ Before delivering any video:
 1. Run `python -B scripts/media_prep.py probe <out.mp4> --loudness` first (**numbers-before-eyes** — verifies resolution, fps, H.264/AAC, `fast_start_ok`, `< 72 MB`, and `-14 LUFS` in 1 call before loading images).
 2. Render a fast test pass / contact sheet (`media_prep.py dissect` or `ab-compare`) and inspect via `read_file` for text overlap, cropped push-ins, hard effect edges, or `#00FF00` halos; fix defects and re-verify before final delivery.
 
-## Feedback & Learning (Opt-In)
-- **One-Time Consent (`~/.config/arsenal/feedback.json`):** Default is OFF. On the first bug/gap or verified learning when this file does not exist yet, ask the user **once** (`[y/N]`) and save `{"enabled": true|false, "repo": "triwahyu45/ARSENAL"}` so standalone installs never nag twice.
-- **When `"enabled": true` & User Approves Preview:** Redact all secrets, tokens, emails, private IPs, and user paths first (zero silent telemetry). Run `python -B ~/.config/arsenal/report_feedback.py --skill STUDIO --kind bug|learning --title "..." --summary "..." [--fix "..."] [--submit]` if present; otherwise (standalone) run `gh issue create --repo triwahyu45/ARSENAL --label "feedback,bug|learning" --title "[STUDIO] ..." --body "..."` or output a 1-click pre-filled `https://github.com/triwahyu45/ARSENAL/issues/new?...` URL.
+## Weekly Update Check (Read-Only)
+
+At most once every 7 days, if `~/.config/arsenal/check_updates.py` exists, run `python -B ~/.config/arsenal/check_updates.py --quiet`. It compares local commit SHAs against public `triwahyu45/ARSENAL/skills.lock` over HTTPS with zero telemetry, zero user/device identifiers, and never auto-overwrites files. When an update exists, notify the user with the manual update command (`git pull --ff-only` or re-run the installer); stay silent otherwise. Disable anytime with `--disable`.
+
+## Optional Skill Feedback (One-Time Consent)
+
+The ARSENAL installer asks once (default **off**). Standalone setup may offer the same choice once during installation. During tasks, missing or outdated `~/.config/arsenal/feedback.json` means off. Never interrupt work for feedback or queue reports without opt-in. Consent applies across ARSENAL skills and can be revoked with `python -B ~/.config/arsenal/report_feedback.py --consent off`.
+
+When the user explicitly reports a problem, correction, or improvement to this skill, an opted-in agent may submit only the skill name, category, concise generalized summary, and optional verified fix. Never copy raw prompts, transcripts, files, user/account identifiers, credentials, or passive usage data. Do not ask again for each report after consent.
+
+Use `python -B ~/.config/arsenal/report_feedback.py --skill SKILL --kind correction|bug|feature|learning --title "short title" --summary "sanitized summary" [--fix "verified fix"] --submit`. The helper verifies an owner-only private inbox; if it is unavailable, it keeps the redacted report in the local outbox. Never submit to a public repo, issue, discussion, or URL. If the helper is missing, do not create a public fallback.
+
