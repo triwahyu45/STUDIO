@@ -35,6 +35,7 @@ Complete, 100% free local code-driven video production suite (FFmpeg, `faster-wh
 | **Zelva "2D World, 3D Camera" Pinned Animation** | [`references/zelva-2d-world-3d-camera.md`](references/zelva-2d-world-3d-camera.md) | Character turnaround sheets, timestamped keyframe "pins" (`0.5s` action density), 1-camera-move-1-clip causality, non-blended piecewise pin retiming, & sharpness/motion/timing numeric QA |
 | **Full-Web Zero-Install 2D/2.5D Vector Puppet Rig** | [`references/web-2d-puppet-rig.md`](references/web-2d-puppet-rig.md) | Single-HTML 60fps "Web-Moho" Bezier puppet: Smart-Bone 2.5D morphs, Z-order swaps, Flexi-Bind + 2-Bone IK, fixed-substep spring/wind physics, warm sepia 2-tone cel look, & client-side WebCodecs `mp4-muxer` export |
 | **Multi-Style Code-Driven Explainer Engines** | [`references/vertical-9-16-recipes.md`](references/vertical-9-16-recipes.md) (§9) | Unified style-contract (`background/title/label/arrow/box/counter/emphasis/transition/finish`), `OfflineAudioContext` procedural SFX/beds, native 9:16 phone-legible floors, storyboard-stills precheck, & whole-cel causal motion gates |
+| **Vocaloid / Hand-Drawn (`手書き`) Anime Lyric MVs** | [`references/vocaloid-lyric-mv-patterns.md`](references/vocaloid-lyric-mv-patterns.md) *(+ installed local `vocaloid-style-mv` kit)* | 4-layer deterministic Canvas2D/WebGL2 + JIZURA lyric engine (`S.fg` text-behind-singer), 12fps koma cadence, dual-key night/day OKLab LUT & bloom tuning, deny-list curation, ITU-R BT.1702 flash safety, & native 9:16 re-layout |
 
 ---
 
