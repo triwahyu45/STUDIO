@@ -62,3 +62,7 @@ git clone https://github.com/triwahyu45/STUDIO.git ~/.claude/skills/STUDIO
 ## When to Trigger / Search Keywords
 
 `studio`, `talking-head edit`, `reels`, `tiktok`, `youtube shorts`, `explainer video`, `remotion`, `tts`, `audio ducking`, `cut dead air`, `rea-video`, `VIDEO.md`, `shot breakdown`, `mobile os mv`, `pure-web asset fetcher`, `web 2d puppet`, `smart bone`, `webcodecs mp4`, `moho web`, `dark-grid-ui`, `editorial data reel`, `waffle chart`, `pixel mascot`
+
+## Optional support
+
+ARSENAL skills are free and open source under the MIT License. If you'd like to support maintenance, use [Trakteer](https://trakteer.id/triwahyu45) or [Saweria](https://saweria.co/triwahyu45).

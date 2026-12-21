@@ -57,6 +57,8 @@ Before delivering any video:
 1. Run `python -B scripts/media_prep.py probe <out.mp4> --loudness` first (**numbers-before-eyes** — verifies resolution, fps, H.264/AAC, `fast_start_ok`, `< 72 MB`, and `-14 LUFS` in 1 call before loading images).
 2. Render a fast test pass / contact sheet (`media_prep.py dissect` or `ab-compare`) and inspect via `read_file` for text overlap, cropped push-ins, hard effect edges, or `#00FF00` halos; fix defects and re-verify before final delivery.
 
+Optional support: [Trakteer](https://trakteer.id/triwahyu45) or [Saweria](https://saweria.co/triwahyu45).
+
 ## Updates & Feedback (Optional)
 
 - **Weekly update check (read-only):** At most every 7 days, if `~/.config/arsenal/check_updates.py` exists, run `python -B ~/.config/arsenal/check_updates.py --quiet` (zero telemetry, never auto-overwrites; disable with `--disable`).
