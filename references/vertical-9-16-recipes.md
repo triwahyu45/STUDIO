@@ -177,3 +177,14 @@ Distilled architectural patterns for building 50+ swappable faceless explainer s
 - **Native Dual-Format (16:9 & 9:16) & Causal Motion Gates**:
   - Never lazily crop 16:9 into 9:16; author portrait focal regions, 1–2 line semantic captions, and full-body/close-up framing natively.
   - Enforce `<= 3s` maximum dwell per unchanged principal picture state (micro-zooms or subtitle ticks do not reset visual dwell) and tie every graphic/connector event to spoken narration beats (Whisper word stamps).
+
+---
+
+## 10. Music Scale-Clock Explainer Recipe (9:16 3-Zone Pattern)
+
+Distilled from `@bev_violin` (`DhNQ_ijxA1d` — *"5 Scales Around the World"*):
+
+- **3-Zone Vertical Stack (`1080×1920`):**
+  1. **Top Square Scale-Radar Card (~upper 40%):** Darkened region landmark photo (`color-accented` per mode) overlaid with a **12-hour chromatic pitch-class circle ("scale clock")** whose polygon edges draw incrementally during the bare scale walk and highlight each active vertex with a glowing halo dot synced to the active note. Preserve native scale-degree glyphs (`Gōng(宫)`, `Da(1)/Mi(2)/Na(3)/Ti(4)/La(5)`) alongside unified clock positions.
+  2. **Middle Performance Window:** Clean close-up of the player/instrument/rig with **zero extra text or fingering overlays** obscuring hands or movement.
+  3. **Bottom White Sheet-Music Strip:** High-contrast black-on-white treble staff — opens as a **1-staff scale walkthrough** (`Phase A`), then swaps cleanly to a **2-system (8-bar) transposed song score** (`Phase B`) so viewers track rhythm + pitch live across mode changes.
