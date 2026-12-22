@@ -51,6 +51,11 @@ Complete, 100% free local code-driven video production suite (FFmpeg, `faster-wh
    - **1-frame preflight before full renders:** Always render frame `0` first and abort immediately on any console error or HTTP `404` (prevents discovering a missing stylesheet after rendering 1,400+ frames).
    - For Instagram Reels on the user's account, prefer constant 30 fps unless requested otherwise. For fast kinetic edits that judder, test eight real subframes per frame with a wider exposure. Sample the animation at i + 0.84*(k+0.5)/8 in 30 fps frame units for k=0..7. Feed the samples at 240 fps through `tmix=frames=8:weights='1 2 4 6 6 4 2 1',select='eq(mod(n,8),7)',setpts=N/(30*TB)` and export at 30 fps. Keep text sharp by checking fast pans at phone size and shortening exposure if needed.
    - Verify sorted MP4 video timestamps against i/30 within one stream timebase tick with ffprobe. Compare optical flow at matched times (every second frame of a 60 fps reference). Inspect lyric handoffs in the encoded file and fade outgoing text before the next layer covers it. Local QA does not test Instagram transcoding.
+6. **Copy-Mod Starter Rule & Real-Run Windows Gotchas**:
+   - **Golden Starter First:** Reuse an existing working project template/kit before building boilerplate from scratch.
+   - **Stills Contact-Sheet Gate:** Before a full render, capture 1 frame from the middle of every shot (plus right after key word-synced reveals) into a contact sheet and verify nothing clips faces/labels/captions, camera is not inside geometry, and exposure is balanced.
+   - **Resumable Batch Renders:** Save frame chunks/state to disk so interrupted sessions resume from the last completed frame (and keep revised exports under `-v2.mp4` without overwriting the approved take).
+   - **Never Do (Seen in Real Runs):** Never run `npm audit fix --force` on Remotion/Three templates; if headless Chromium stalls or throws `spawn EFTYPE`, re-extract `chrome-headless-shell-win64.zip` cleanly rather than retrying blind. Always abort if frame `0` hits any console error or HTTP `404`.
 ---
 
 ## Mandatory Self-Audit & Revise-Before-Delivery Gate
