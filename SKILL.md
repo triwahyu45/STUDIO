@@ -67,6 +67,12 @@ Before delivering any video:
 
 Optional support: [Trakteer](https://trakteer.id/triwahyu45) or [Saweria](https://saweria.co/triwahyu45).
 
+## Mode Picker, Checkpoints & Preferences
+
+- **Pick variant first (when unspecified):** Offer one compact numbered choice (e.g. visual style (`Kinetic MV / Dark Grid UI / Paradox PV / Explainer / Talking-Head`) and ratio (`9:16 / 16:9`)) with a recommended default; skip asking if the user already specified it.
+- **Stage checkpoints:** Pause briefly for an `"oke"` before expensive/irreversible steps (full render, CAD export, firmware flash, deploy, or publish) unless the user asked for full autopilot.
+- **Save user taste:** After completing a run, note confirmed non-secret preferences/defaults (e.g. chosen style, language, chassis, voice) in `.agents/WORKSPACE_STATE.md` or local notes so future runs stay consistent.
+
 ## Updates & Feedback (Optional)
 
 - **Weekly update check (read-only):** At most every 7 days, if `~/.config/arsenal/check_updates.py` exists, run `python -B ~/.config/arsenal/check_updates.py --quiet` (zero telemetry, never auto-overwrites; disable with `--disable`).
