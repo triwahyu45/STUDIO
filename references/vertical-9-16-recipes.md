@@ -188,3 +188,17 @@ Distilled from `@bev_violin` (`DhNQ_ijxA1d` — *"5 Scales Around the World"*):
   1. **Top Square Scale-Radar Card (~upper 40%):** Darkened region landmark photo (`color-accented` per mode) overlaid with a **12-hour chromatic pitch-class circle ("scale clock")** whose polygon edges draw incrementally during the bare scale walk and highlight each active vertex with a glowing halo dot synced to the active note. Preserve native scale-degree glyphs (`Gōng(宫)`, `Da(1)/Mi(2)/Na(3)/Ti(4)/La(5)`) alongside unified clock positions.
   2. **Middle Performance Window:** Clean close-up of the player/instrument/rig with **zero extra text or fingering overlays** obscuring hands or movement.
   3. **Bottom White Sheet-Music Strip:** High-contrast black-on-white treble staff — opens as a **1-staff scale walkthrough** (`Phase A`), then swaps cleanly to a **2-system (8-bar) transposed song score** (`Phase B`) so viewers track rhythm + pitch live across mode changes.
+
+---
+
+## 11. Mobile 9:16 Safe Zones, Record Mode & Preview Precheck
+
+Additional practical rules distilled from ONEL Verse's public creator guides (`onelverseid.netlify.app`):
+
+- **Exact `1080×1920` Safe-Zone Targets:** Place top header at **`top: 115–130px`**, keep **`>= 50px` headroom** above character hair/crown, and place bottom subtitles at **`bottom: 360–400px`** (clear of TikTok/Reels/Shorts buttons and captions).
+- **High-Contrast UI Cards:** Never place dark text directly over dark 3D rooms/backgrounds; wrap key points in crisp light or frosted-light UI cards with bold dark text for instant phone readability.
+- **Single-File Interactive Preview + Record Mode (`Hide UI`):** When shipping mobile HTML artifact previews (zero heavy external assets, `0` white-box flash on first load):
+  - Include 3 safe-zone controls: **`Putar Intro (10d)`**, **`Mode Rekam (Hide UI)`** (shows `3-2-1` countdown then hides all UI for clean screen recording), and **`Tema: Gelap/Terang`**.
+  - **Double-tap** any empty canvas area restores hidden controls.
+  - **Photo Privacy Rule:** Extract visual traits (hair, outfit colors, glasses/accessories, expression) from a user's reference photo — **never embed the raw photo or personal data** inside the output HTML.
+- **Lightweight `rms60` Lip-Sync:** Compute a 60fps audio RMS amplitude array (e.g., via `PyAV`/`ffmpeg` + `NumPy`) to drive smooth jaw/mouth animation alongside auto-blinks every `3–4s` on stylized/voxel characters.
