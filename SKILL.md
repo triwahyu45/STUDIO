@@ -81,5 +81,5 @@ Optional support: [Trakteer](https://trakteer.id/triwahyu45) or [Saweria](https:
 ## Vlog Motion Presets
 Use `references/vlog-motion-recipes.md` and `presets/vlog_motion_presets.json` for renderable code recipes.
 
-## HTML-First Project Preview (Zero Bloat Renders)
-Use `references/html-project-preview-workflow.md`: treat **1 interactive `Preview_Project.html` + git-tracked JSON (`timeline.json`/`subtitles.json`)** as the editable project file (like AE/Premiere). Iterate overlays, subtitles, BGM/SFX mix, and cuts in HTML/JSON first — render **only 1 final MP4** after preview approval (never pile up `v1/v2/v3` multi-GB MP4 drafts).
+## HTML-First Project Preview (Zero-Server, Zero Bloat Renders)
+Use `references/html-project-preview-workflow.md`: ship **1 double-click standalone `Preview_Project.html` (`file://`, embedded JSON + relative media + `localStorage` save/export — NO server required!)** + git-tracked JSON (`project.json`/`subtitles.json`) as the editable AE/Premiere-style project file. Render **only 1 final MP4** after preview approval (never pile up `v1/v2/v3` multi-GB MP4 drafts).

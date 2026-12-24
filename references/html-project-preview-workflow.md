@@ -1,27 +1,37 @@
-# HTML-First Project Preview Workflow (Zero Duplicate Renders)
+# HTML-First Project Preview Workflow (Zero-Server Double-Click Studio)
 
-Treat **1 interactive HTML file + 1 JSON timeline/subtitle manifest (tracked in `git`)** as the editable project file (like After Effects `.aep` or Premiere `.prproj`). Never dump multiple gigabyte MP4 drafts (`v1`, `v2`, `v3`) during iteration.
+Treat **1 standalone interactive HTML file + 1 JSON project manifest (tracked in `git`)** as the editable project file (like After Effects `.aep` or Premiere `.prproj`). Anyone can simply **double-click `Preview_Project.html` (`file://`) — ZERO local server required** — to preview, tweak, and approve before rendering **1 single final MP4**.
 
 ## Folder Contract
 
 ```text
 <project>/
-  Preview_Project.html      # Single interactive browser preview studio
+  Preview_Project.html        # Double-click Premiere/AE-style preview (works on file://!)
   Assets/
     VlogPipeline/
-      .git/                 # Version history (small text diffs, zero bloated MP4s)
-      timeline.json         # Clip list, trims, BGM tracks, SFX cues, callouts
-      subtitles.json        # Proofread speaker-colored subtitles (Tri/Bagas/etc.)
-      overlay.html          # Pure-code rounded HTML/CSS/SVG overlays (Playwright-ready)
-      build_final.py        # Renders ONE single final MP4 after preview approval
-  Final_Output.mp4          # Single approved final render (overwritten or released once)
+      .git/                   # Lightweight text diffs across revisions (no bloated MP4 drafts)
+      project.json            # Full timeline, cuts, grades, stabilizer flags, audio/SFX cues
+      subtitles.json          # Proofread speaker-colored subtitles
+      overlay.html            # 1:1 Playwright render overlay matching Preview_Project.html
+      avatars/                # Pure-code speaker pixel/SVG portraits (zero AI image gen)
+      audio/                  # Relative BGM files so file:// plays without CORS errors
+      sfx/                    # Relative SFX WAVs so file:// previews every cue natively
+      prebaked/               # Optional pre-rendered motion cards/outro (relative paths)
+      build_final.py          # Renders ONE final MP4 after user approves HTML preview
+  Final_Output.mp4            # Single approved final render (no v1/v2/v3 multi-GB clutter)
 ```
 
-## Core Rules
+## Core Rules (Zero-Server First!)
 
-1. **Preview Before Full Render:** Always generate or update `Preview_Project.html` first so the user can play, scrub, inspect framing, verify speaker colors, catch subtitle typos, and audition/balance **Dialog / BGM / SFX** volume layers instantly in the browser (0 render wait).
-2. **Edit Code & JSON, Not Videos:** On every revision request (typo fix, BGM swap, volume balance, color tweak, clip trim, callout timing), update `timeline.json`, `subtitles.json`, or `overlay.html`, commit to `git`, and refresh `Preview_Project.html`.
-3. **Speaker-Color Consistency & Legibility:** Keep one fixed color per speaker across the entire timeline inside **rounded pills/textboxes** (`border-radius: 18px-24px` or `999px`) with crisp **white stroke/outline** for instant mobile legibility (avoid sharp rectangular boxes and muddy dark strokes).
-4. **One Single Final Render:** Only invoke Playwright + FFmpeg full encode **after** the user approves the HTML preview (or confirms ready to render). Keep only **1** final output MP4 in the project folder alongside the lightweight HTML + JSON project files.
-5. **Interactive Audio Layer Controls:** Include simple mute/volume sliders for **Vocal**, **BGM**, and **SFX** inside `Preview_Project.html` (plus a **Save / Export JSON** button) so timing and mix tweaks stay fast and reproducible.
-6. **Git Tracking:** Commit every revision of `timeline.json`, `subtitles.json`, `overlay.html`, and `build_final.py` so `git diff --stat` clearly shows every change between versions without duplicating heavy video files.
+1. **Must Work via Double-Click (`file://`) — Never Require a Server:**
+   - **Never** rely solely on `fetch('/api/...')` or absolute `/virtual-mount/` paths — browsers block `fetch` on `file://` and show `failed to fetch`.
+   - Use **relative paths only** for every video, avatar, BGM, SFX, and prebaked card (copy small external BGM/SFX into `Assets/VlogPipeline/{audio,sfx}/`).
+   - **Embed the initial JSON inline** inside `<script id="embedded-project" type="application/json">...</script>` (safely escaping `</` as `<\/`).
+   - Detect `location.protocol === 'file:'`: skip `fetch`, load `#embedded-project` (merging any saved `localStorage` draft), and make **Save** persist to `localStorage` + download updated `project.json`!
+   - Optional local HTTP server (`preview_server.py` with HTTP `Range` support) may be provided as a **bonus** for direct disk auto-save, never as a hard requirement.
+2. **Premiere Pro / AE-Style Usability:**
+   - Include a 4-pane dark layout: **Effects & Color Grade** (live CSS filter preview + stabilizer metadata flag), **16:9 Program Monitor** (real video + live overlays + safe margins), **Audio Mixer** (`Dialog`/`BGM`/`SFX` sliders + preview buttons + live subtitle/trim editor), and **Multi-Track Scrollable Timeline** (`V2 Overlays`, `V1 Video`, `A1 Dialog`, `A2 BGM`, `A3 SFX`) with ruler, draggable playhead, zoom, Undo/Redo, and `Space`/`J`/`K`/`L`/`←`/`→` shortcuts.
+3. **Clean Speaker-Colored Subtitle Bar (`Pojok Info` Dialog Pattern):**
+   - Rounded dark-navy dialog bar with crisp speaker-colored border: **pixel/vector speaker avatar on the LEFT + compact speaker name pill DIRECTLY UNDER the avatar**, and **clean crisp white text on the RIGHT** with colored keyword highlights (zero fat white stroke, zero sharp rectangular box, zero wasted vertical space above text).
+4. **One Single Final Render After Approval:**
+   - Iterate edits strictly in HTML/JSON + `git diff`. Render **1 final MP4** only after the preview looks and sounds right.
