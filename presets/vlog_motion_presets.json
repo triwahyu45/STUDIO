@@ -1,0 +1,186 @@
+{
+  "schema": "vlog-motion-presets/v2",
+  "playwright_contract": {
+    "viewport": [1920, 1080],
+    "fps": 30,
+    "deterministic_hook": "window.__setTime(t)",
+    "time_units": "seconds",
+    "initial_call": "window.__setTime(0)",
+    "notes": "Every recipe computes visual state from t only (no wall-clock CSS animation dependency). Call window.__setTime(i / 30) before each screenshot."
+  },
+  "easing": {
+    "pop": {
+      "css": "cubic-bezier(0.2, 1.45, 0.45, 1)",
+      "duration_ms": 360,
+      "js_spring": { "stiffness": 320, "damping": 16, "mass": 1 },
+      "overshoot_pct": 20.8,
+      "use_for": "Caption pop-ins, sticker slams, keyword highlights, badge scale"
+    },
+    "snappy_slide": {
+      "css": "cubic-bezier(0.16, 1, 0.3, 1)",
+      "duration_ms": 480,
+      "js_spring": { "stiffness": 420, "damping": 30, "mass": 1 },
+      "overshoot_pct": 3.4,
+      "use_for": "Lower-third slides, card rows, panel entrances, telop masks"
+    },
+    "cinematic_decel": {
+      "css": "cubic-bezier(0.19, 1, 0.22, 1)",
+      "duration_ms": 900,
+      "js_ease": "1 - Math.pow(1 - p, 5)",
+      "js_spring": { "stiffness": 90, "damping": 26, "mass": 1 },
+      "overshoot_pct": 0.0,
+      "use_for": "Slow push-ins, map camera settles, title fades, paper reveals"
+    },
+    "soft_float": {
+      "css": "cubic-bezier(0.22, 0.61, 0.36, 1)",
+      "duration_ms": 520,
+      "js_spring": { "stiffness": 180, "damping": 20, "mass": 1 },
+      "overshoot_pct": 3.0,
+      "use_for": "Travel cards, info panels, gentle floating UI"
+    },
+    "pin_drop": {
+      "css": "cubic-bezier(0.2, 1.55, 0.4, 1)",
+      "duration_ms": 620,
+      "js_spring": { "stiffness": 360, "damping": 14, "mass": 1 },
+      "overshoot_pct": 28.7,
+      "use_for": "Map pin drop bounce, marker stamps, impact badges"
+    },
+    "counter_settle": {
+      "css": "cubic-bezier(0.16, 1, 0.3, 1)",
+      "duration_ms": 850,
+      "js_spring": { "stiffness": 240, "damping": 26, "mass": 1 },
+      "overshoot_pct": 0.8,
+      "use_for": "Money/time/progress counters with tabular-nums"
+    },
+    "doodle_boil": {
+      "css": "steps(1, end)",
+      "frame_ms": 83,
+      "fps": 12,
+      "js_quantize": "tq = Math.floor(t * 12) / 12",
+      "overshoot_pct": 0.0,
+      "use_for": "Hand-drawn doodle boil, 12fps stepped line art, pencil scribble accents"
+    }
+  },
+  "timing_ms": {
+    "whoosh_lead": 100,
+    "pop": 0,
+    "stagger_words_ms": 160,
+    "stagger_rows_ms": 110,
+    "hold_min": 3000,
+    "hold_max": 5000,
+    "map_route_draw_ms": 1100,
+    "pin_drop_start_ms": 900,
+    "paper_reveal_ms": 650
+  },
+  "doodle": {
+    "fps": 12,
+    "frame_ms": 83,
+    "steps": "steps(1, end)",
+    "svg_filter": {
+      "turbulence_type": "fractalNoise",
+      "base_frequency": "0.035",
+      "num_octaves": 2,
+      "displacement_scale": 4,
+      "seed_cycle": [2, 5, 7, 11],
+      "notes": "Update the feTurbulence seed and small rotate/translate jitter only on quantized 12fps steps for deterministic boil."
+    }
+  },
+  "typography": {
+    "variety_telop": {
+      "css_class": "tier-variety",
+      "font_stack": "'Arial Black', 'Segoe UI Black', Impact, system-ui, sans-serif",
+      "weight": 900,
+      "size": "clamp(44px, 7vw, 96px)",
+      "fill": "#ffffff",
+      "stroke": "4px #151515",
+      "shadow": "0 8px 0 #151515, 0 14px 24px rgba(0,0,0,0.35)",
+      "tone": "Loud comedy telop with thick stroke, yellow highlight, and bounce"
+    },
+    "minimal_sans_pill": {
+      "css_class": "tier-minimal",
+      "font_stack": "Inter, 'Segoe UI', system-ui, Arial, sans-serif",
+      "weight": 650,
+      "size": "clamp(22px, 2.4vw, 34px)",
+      "fill": "#141414",
+      "background": "#ffffff",
+      "radius": "999px",
+      "padding": "10px 24px",
+      "tone": "Clean pill caption with one accent word and generous padding"
+    },
+    "editorial_serif_mono": {
+      "css_class": "tier-editorial",
+      "title_font_stack": "Georgia, 'Times New Roman', serif",
+      "meta_font_stack": "ui-monospace, 'Cascadia Mono', Consolas, monospace",
+      "title_size": "clamp(38px, 4.4vw, 64px)",
+      "meta_size": "clamp(12px, 1vw, 15px)",
+      "fill": "#f7f1e3",
+      "meta_fill": "#cfc6b4",
+      "tone": "Serif headline plus wide-tracked mono metadata and thin rules"
+    },
+    "cozy_hand_lettered": {
+      "css_class": "tier-cozy",
+      "font_stack": "'Comic Sans MS', 'Segoe Print', 'Bradley Hand', cursive, system-ui",
+      "weight": 700,
+      "size": "clamp(26px, 3.2vw, 44px)",
+      "fill": "#3b2a20",
+      "paper": "#fff7df",
+      "border": "3px solid #3b2a20",
+      "radius": "18px 24px 16px 26px",
+      "skew_deg": -1.5,
+      "tone": "Warm hand-lettered label on cream paper with offset ink shadow"
+    }
+  },
+  "palette": {
+    "ink": "#202124",
+    "paper": "#fff7df",
+    "cream": "#f4e8c9",
+    "accent": "#ef5538",
+    "sun": "#ffcf42",
+    "sky": "#7dd3fc",
+    "teal": "#2dd4bf",
+    "navy": "#172535",
+    "mute": "#8c9daa"
+  },
+  "components": [
+    {
+      "id": "kinetic_telop",
+      "name": "Expressive Kinetic Telop / Caption",
+      "recipes_section": "Recipe 1",
+      "hook": "window.__setTime(t)",
+      "easing": ["pop", "snappy_slide"],
+      "elements": ["word spans", "highlight bar", "accent pill"]
+    },
+    {
+      "id": "map_route_pin",
+      "name": "Animated Map Route Pin & Curved SVG Arrow",
+      "recipes_section": "Recipe 2",
+      "hook": "window.__setTime(t)",
+      "easing": ["cinematic_decel", "pin_drop"],
+      "elements": ["grid map", "dashoffset route", "curved arrowhead", "spring pin", "ripple"]
+    },
+    {
+      "id": "travel_info_card",
+      "name": "Floating Travel / Educational Info Card",
+      "recipes_section": "Recipe 3",
+      "hook": "window.__setTime(t)",
+      "easing": ["soft_float", "snappy_slide"],
+      "elements": ["icon badge", "serif title", "mono meta", "key-value rows"]
+    },
+    {
+      "id": "paper_collage_reveal",
+      "name": "Paper-Cut / Collage Reveal",
+      "recipes_section": "Recipe 4",
+      "hook": "window.__setTime(t)",
+      "easing": ["cinematic_decel"],
+      "elements": ["torn-edge polygon clip-path", "drop-shadow", "tilt reveal", "tape accent"]
+    },
+    {
+      "id": "counter_hud",
+      "name": "Animated Progress / Money / Time Counter HUD",
+      "recipes_section": "Recipe 5",
+      "hook": "window.__setTime(t)",
+      "easing": ["counter_settle"],
+      "elements": ["tabular-nums money counter", "spring value", "bar fill", "percent label"]
+    }
+  ]
+}

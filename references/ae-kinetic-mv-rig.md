@@ -221,3 +221,42 @@ Distilled from viral AE/Alight Motion mobile UI edits (`1080x1080` / `720x720`, 
    - Never hand-guess 3D camera/object transforms or rely on thumbnail SSIM alone. Solve planar & 3D poses from reference via `studio/scripts/homography_css3d_solver.py` (SIFT RANSAC Homography + SciPy CSS-3D forward-projection `least_squares`), then verify layout & motion direction via `studio/scripts/pixel_anaglyph_audit.py` (Red-Cyan Anaglyph `R=REF, C=OURS` + `EdgeIoU` + `PixFlowCos`).
    - Enforce all-frame eye-comfort thresholds (`mean_jerk <= 1.25× ref`, `max_jerk <= 1.25× ref`, `static <= 1.4× ref`, `frozen_vs_ref == 0`, monitoring the center `50%×50%` ROI) and render dual synced A/B comparison MP4s (`ab_lr` `1440×720` Left=REF/Right=OURS + `ab_tb` `720×1440` Top=REF/Bottom=OURS) before final release.
 
+
+### Portrait legibility during fast cuts
+When a filmstrip pan blurs faces through consecutive lyric cues, stack the photos in one aperture. Keep a slow drift and dissolve the incoming photo over the opaque previous one across about seven frames at 30 fps. Finish title fades before a moving wipe edge crosses the letters. Inspect encoded frames on both sides of each cue and at the edge crossing, then compare full-frame motion and freeze counts with the previous edit.
+
+### Paper borders on portrait cutouts
+For scrapbook edits, prefer a warm white silhouette edge on transparent cutouts. Cache the silhouette once per size on a padded canvas (8 px radius, 48 radial copies, 14 px padding at 720 px stage width). Tint via source-in, composite the original above, preserve its anchor and animate as one layer. Check the encoded entry, hold and photo swap for face clearance including the border and shadow. Keep eyes, mouth and chin free of foreground art.
+
+### Balancing a sparse row beneath lyrics
+For scrapbook MVs, when a lone arrow leaves an awkward gap between two accents, try a rotating four-point sparkle with two small dots moving on a thin tilted ellipse. Keep the existing palette and leave breathing room around the lyric and portrait. Reveal the ornament smoothly over about a third of a second. Drive rotation and orbit from continuous timeline time, with a subtle bass pulse on the sparkle scale. Let the scene wipe carry the group out. Keep intentional whitespace elsewhere.
+
+Check the encoded entrance, full pose, portrait changes and wipe at phone size. Inspect the closest approach to letters and faces throughout the rotation. Compare motion and frozen frames against the prior cut.
+
+### Short music loops from a continuous chorus
+
+Choose beat-aligned in/out points. When the groove and phrase boundary already match, blend the last 100–150 ms toward the source audio immediately preceding the in-point. Use a raised-cosine ramp and keep the output duration fixed. The last sample then leads into the first sample along the original source waveform. Check the decoded AAC across the join against nearby sample-to-sample changes and listen to a tail-plus-head clip.
+
+### Instagram Highlight assets in a headless session
+
+A public Highlight link may resolve to a login prompt even when the account profile is public. Use only an authorized dedicated browser session. If Instagram asks to confirm the viewer identity and explicitly says the account owner will see the view, resolve the confirmation before opening. For video story stills, wait for a decoded frame after the first fraction of a second before sampling and inspect a contact sheet for black lead-in frames or unrelated interstitials.
+
+### Smooth layered photo wipes
+
+Carry each card along a continuous parallax path before and after the scene boundary. Overlap the outgoing and incoming layouts for roughly 0.65 seconds, use a feathered directional mask, and apply eight real fractional shutter samples across the overlap. Compare adjacent optical-flow changes on both decoded revisions at the same scale and record the mean and 95th percentile. Check identical-frame counts and inspect a contact sheet extracted from the encoded master.
+
+### Reusing a local edit as a motion reference
+
+When a user names a previous local export as the target for motion and type, inspect the encoded export and the rig together. If the original rig is available, reuse its scene transitions and layer motion, substitute assets and copy, then remap scene timing to the new vocal entrances with monotone cubic interpolation. Compare paired frames at corresponding scene poses before exporting. Same-time SSIM is not a useful visual acceptance gate when the images, language, and audio timing intentionally differ.
+
+### Loop with an explicitly silent join
+
+When the user asks for silence at the join, reserve the requested samples as zero PCM at both ends and apply the fade curves inside the active segment. Offset lyric cue times by the leading silence. Decode the final AAC and its tail-plus-head clip and measure peak within the silent interval. A fade alone can leave audible sound at the join.
+
+### Checking word cues against the encoded master
+
+Transcribe the actual master audio so the time origin includes any silence and fade. Use a known-text prompt when music-only or unprompted recognition hallucinates. Treat timestamps as estimates. Give each sung word its own reveal time on the audio clock and pull overlapping scene entrances forward if masks cover a lyric cue. Extract encoded frames just after each cue to confirm readability. When only visuals change, stream-copy audio and compare elementary-stream hashes.
+
+For a timing revision, recheck short windows around each disputed phrase using the encoded audio. Compare full-context and local onset estimates. A timestamp pinned to a window boundary or paired with low-confidence transcription is weak evidence. Prefer cues supported by overlapping passes and check the first readable encoded frame after each edit.
+
+When the brief asks to fill space beside portraits, parent the illustrated decoration to the scene wrapper that carries the portraits. Position it in a verified negative-space pocket, then stagger the draw-on and add a small drift. Check the encoded frame during the incoming transition and with the longest lyric visible so the decoration stays beside the subject.
