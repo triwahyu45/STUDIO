@@ -453,10 +453,11 @@
       <div id="render-mode-desc" style="color:var(--text-dim);margin-bottom:8px;">
         Output always overwrites <code>output/render_final.mp4</code> so storage stays clean, and revisions are tracked with Git.
       </div>
-      <label style="display:flex;align-items:center;gap:6px;margin-bottom:6px;font-size:11px;cursor:pointer;">
-        <input type="checkbox" id="chk-render-smoke">
-        <span>Smoke test only (quick 3-clip check instead of full sequence)</span>
-      </label>
+          <div class="grp-lbl"><span>Render Mode</span></div>
+          <label style="display:flex;align-items:center;gap:6px;margin-bottom:6px;font-size:11px;cursor:pointer;">
+            <input type="checkbox" id="chk-render-smoke">
+            <span>Smoke test only (subset instead of <b>FULL sequence</b>)</span>
+          </label>
       <div class="cmd-box" id="render-cmd-box"></div>
       <div class="grid-3" style="margin-top:8px;">
         <button class="btn primary" id="btn-render-save-json" style="justify-content:center;">💾 Save State JSON</button>
@@ -830,10 +831,248 @@
       "solo": false
     }
   ],
-  "bgm": [{"id":"demo_bgm","label":"Demo Ambient Bed","url":"demo:ambient"}],
-  "bgmSpans": [],
-  "sfx": [{"name":"pop","url":"demo:pop"}],
-  "sfxEvents": [],
+  "bgm": [
+    {
+      "id": "demo_bgm",
+      "label": "Demo Ambient Bed",
+      "url": "demo:bgm"
+    }
+  ],
+  "bgmSpans": [
+    {
+      "url": "demo:bgm",
+      "start": 0.0,
+      "end": 8.0
+    }
+  ],
+  "sfx": [
+    {
+      "name": "pop",
+      "url": "demo:sfx_pop"
+    }
+  ],
+  "sfxEvents": [
+    {
+      "id": "sx1",
+      "clipTag": "01_intro",
+      "name": "pop",
+      "t": 1.2,
+      "absTime": 1.2,
+      "gain": 0.7
+    }
+  ],
+  "waveforms": {
+    "clips": {
+      "01_intro": {
+        "dur": 4.0,
+        "peaks": [
+          0.24,
+          0.65,
+          0.65,
+          0.39,
+          0.25,
+          0.36,
+          0.49,
+          0.28,
+          0.24,
+          0.72,
+          0.8,
+          0.5,
+          0.2,
+          0.16,
+          0.27,
+          0.19,
+          0.23,
+          0.73,
+          0.88,
+          0.59,
+          0.16,
+          0.08,
+          0.08,
+          0.08,
+          0.23,
+          0.68,
+          0.89,
+          0.65,
+          0.15,
+          0.2,
+          0.22,
+          0.11,
+          0.23,
+          0.58,
+          0.83,
+          0.67,
+          0.15,
+          0.33,
+          0.44,
+          0.3,
+          0.25,
+          0.46,
+          0.71,
+          0.63,
+          0.14,
+          0.41,
+          0.63,
+          0.49
+        ]
+      },
+      "02_demo": {
+        "dur": 4.0,
+        "peaks": [
+          0.46,
+          0.17,
+          0.13,
+          0.24,
+          0.16,
+          0.22,
+          0.67,
+          0.8,
+          0.54,
+          0.14,
+          0.08,
+          0.08,
+          0.08,
+          0.21,
+          0.62,
+          0.81,
+          0.59,
+          0.13,
+          0.2,
+          0.21,
+          0.11,
+          0.21,
+          0.53,
+          0.76,
+          0.6,
+          0.12,
+          0.31,
+          0.42,
+          0.28,
+          0.23,
+          0.41,
+          0.64,
+          0.56,
+          0.12,
+          0.38,
+          0.59,
+          0.45,
+          0.26,
+          0.29,
+          0.47,
+          0.47,
+          0.11,
+          0.41,
+          0.7,
+          0.6,
+          0.31,
+          0.18,
+          0.27
+        ]
+      }
+    },
+    "bgm": {
+      "demo:bgm": {
+        "dur": 8.0,
+        "peaks": [
+          0.53,
+          0.49,
+          0.27,
+          0.15,
+          0.22,
+          0.29,
+          0.12,
+          0.26,
+          0.57,
+          0.58,
+          0.33,
+          0.09,
+          0.08,
+          0.13,
+          0.08,
+          0.24,
+          0.57,
+          0.63,
+          0.38,
+          0.08,
+          0.09,
+          0.08,
+          0.08,
+          0.22,
+          0.52,
+          0.63,
+          0.41,
+          0.08,
+          0.22,
+          0.21,
+          0.13,
+          0.2,
+          0.43,
+          0.58,
+          0.41,
+          0.08,
+          0.31,
+          0.37,
+          0.25,
+          0.19,
+          0.33,
+          0.48,
+          0.38,
+          0.08,
+          0.37,
+          0.5,
+          0.36,
+          0.2,
+          0.21,
+          0.34,
+          0.31,
+          0.08,
+          0.4,
+          0.59,
+          0.47,
+          0.22,
+          0.1,
+          0.17,
+          0.2,
+          0.08,
+          0.39,
+          0.63,
+          0.55,
+          0.24
+        ]
+      }
+    },
+    "sfx": {
+      "pop": {
+        "dur": 0.8,
+        "peaks": [
+          0.48,
+          0.76,
+          0.61,
+          0.33,
+          0.27,
+          0.42,
+          0.46,
+          0.1,
+          0.49,
+          0.86,
+          0.76,
+          0.38,
+          0.14,
+          0.18,
+          0.26,
+          0.08,
+          0.47,
+          0.89,
+          0.86,
+          0.44,
+          0.08,
+          0.08,
+          0.08,
+          0.08
+        ]
+      }
+    }
+  },
   "clips": [
     {
       "index": 0,
@@ -847,7 +1086,13 @@
       "dur": 4.0,
       "timelineStart": 0.0,
       "timelineEnd": 4.0,
-      "bgm": "demo:ambient",
+      "bgm": "demo:bgm",
+      "fadeIn": 0.0,
+      "fadeOut": 0.0,
+      "audioFadeIn": 0.0,
+      "audioFadeOut": 0.0,
+      "bgmFadeIn": 0.35,
+      "bgmFadeOut": 0.0,
       "gradePreset": "Natural",
       "grade": {
         "brightness": 0,
@@ -876,7 +1121,13 @@
         "end": 3.5
       },
       "sprite": null,
-      "sfx": [{"t":0.4,"name":"pop","gain":0.5}],
+      "sfx": [
+        {
+          "name": "pop",
+          "t": 1.2,
+          "gain": 0.7
+        }
+      ],
       "subs": [
         [
           0.0,
@@ -910,7 +1161,13 @@
       "dur": 4.0,
       "timelineStart": 4.0,
       "timelineEnd": 8.0,
-      "bgm": null,
+      "bgm": "demo:bgm",
+      "fadeIn": 0.0,
+      "fadeOut": 0.4,
+      "audioFadeIn": 0.0,
+      "audioFadeOut": 0.3,
+      "bgmFadeIn": 0.0,
+      "bgmFadeOut": 0.45,
       "gradePreset": "Crisp Tech",
       "grade": {
         "brightness": 2,
@@ -965,7 +1222,7 @@
       "end": 3.8,
       "speaker": "Host",
       "text": "Welcome to the offline studio preview with live timeline layers.",
-      "absStart": 0.2,
+      "absStart": 0.0,
       "absEnd": 3.8
     },
     {

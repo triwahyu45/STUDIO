@@ -223,8 +223,8 @@ function motionCSS(motion, localT) {
   }
   if (m === 'slide_up') {
     var p2 = Math.min(1, Math.max(0, localT / 0.35));
-    var dy = (1 - Math.pow(1 - p2, 3)) * 42;
-    return 'translateY(' + (42 - dy).toFixed(1) + 'px)';
+    var dy = Math.pow(1 - p2, 3) * 22;
+    return 'translateY(' + dy.toFixed(1) + 'px)';
   }
   if (m === 'subtle_float') {
     return 'translateY(' + (Math.sin(localT * 2.4) * 8).toFixed(1) + 'px)';
