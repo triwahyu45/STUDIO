@@ -417,6 +417,36 @@
           "wf": {
             "type": "object",
             "description": "Optional precomputed clip dialog peak envelope (rate Hz + base-32 peaks)."
+          },
+          "fadeIn": {
+            "type": "number",
+            "minimum": 0,
+            "description": "Video fade-in from black (seconds)."
+          },
+          "fadeOut": {
+            "type": "number",
+            "minimum": 0,
+            "description": "Video fade-out to black (seconds)."
+          },
+          "audioFadeIn": {
+            "type": "number",
+            "minimum": 0,
+            "description": "Clip dialog audio fade-in (seconds)."
+          },
+          "audioFadeOut": {
+            "type": "number",
+            "minimum": 0,
+            "description": "Clip dialog audio fade-out (seconds)."
+          },
+          "bgmFadeIn": {
+            "type": "number",
+            "minimum": 0,
+            "description": "BGM fade-in at span start (seconds)."
+          },
+          "bgmFadeOut": {
+            "type": "number",
+            "minimum": 0,
+            "description": "BGM fade-out at span end (seconds)."
           }
         }
       }

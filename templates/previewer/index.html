@@ -28,6 +28,7 @@
       <input type="file" id="inp-import-json" accept="application/json,.json" style="display:none;">
       <button class="btn danger" id="btn-reset-draft" title="Clear localStorage draft">↺ Reset Draft</button>
       <button class="btn primary" id="btn-save" title="Save localStorage + download project-state.json">💾 Save State</button>
+      <button class="btn render-btn" id="btn-render" title="Export state & render output/render_final.mp4">🎬 Render</button>
     </div>
   </header>
 
@@ -64,6 +65,20 @@
           <div class="slider-row">
             <div class="slider-top"><span>Vignette</span><span class="slider-val" id="val-vignette">0%</span></div>
             <input type="range" id="sl-vignette" min="0" max="75" value="0">
+          </div>
+
+          <div class="fade-card">
+            <div class="fade-card-hdr"><span>Video Fade (Black)</span><button class="btn sm" id="btn-vfade-reset">0s</button></div>
+            <div class="grid-2">
+              <div class="slider-row" style="margin-bottom:0;">
+                <div class="slider-top"><span>Fade In</span><span class="slider-val" id="val-vfade-in">0.0s</span></div>
+                <input type="range" id="sl-vfade-in" min="0" max="5" step="0.1" value="0">
+              </div>
+              <div class="slider-row" style="margin-bottom:0;">
+                <div class="slider-top"><span>Fade Out</span><span class="slider-val" id="val-vfade-out">0.0s</span></div>
+                <input type="range" id="sl-vfade-out" min="0" max="5" step="0.1" value="0">
+              </div>
+            </div>
           </div>
 
           <div class="toggle-card">
@@ -157,6 +172,7 @@
             <video id="prog-video" playsinline preload="auto"></video>
             <canvas id="demo-canvas" width="1280" height="720" style="width:100%;height:100%;display:none;"></canvas>
             <div id="vignette-layer"></div>
+            <div id="video-fade-overlay"></div>
           </div>
 
           <!-- V2 OVERLAYS LAYER -->
@@ -297,6 +313,19 @@
               <input type="range" id="vol-a1" min="0" max="150" value="100">
               <span class="slider-val" id="val-vol-a1" style="min-width:34px;text-align:right;">100%</span>
             </div>
+            <div class="fade-card" style="margin-bottom:0;">
+              <div class="fade-card-hdr"><span style="color:var(--green);">Dialog Fade</span><button class="btn sm" id="btn-afade-reset">0s</button></div>
+              <div class="grid-2">
+                <div class="slider-row" style="margin-bottom:0;">
+                  <div class="slider-top"><span>In</span><span class="slider-val" id="val-afade-in">0.0s</span></div>
+                  <input type="range" id="sl-afade-in" min="0" max="5" step="0.1" value="0">
+                </div>
+                <div class="slider-row" style="margin-bottom:0;">
+                  <div class="slider-top"><span>Out</span><span class="slider-val" id="val-afade-out">0.0s</span></div>
+                  <input type="range" id="sl-afade-out" min="0" max="5" step="0.1" value="0">
+                </div>
+              </div>
+            </div>
           </div>
           <div class="mixer-strip">
             <div class="strip-top">
@@ -312,6 +341,19 @@
             </div>
             <div class="grp-lbl"><span>Clip BGM</span><button class="btn sm" id="btn-bgm-preview">♪ Preview</button></div>
             <select id="bgm-select"></select>
+            <div class="fade-card" style="margin-bottom:0;">
+              <div class="fade-card-hdr"><span style="color:var(--orange);">BGM Fade</span><button class="btn sm" id="btn-bfade-reset">0s</button></div>
+              <div class="grid-2">
+                <div class="slider-row" style="margin-bottom:0;">
+                  <div class="slider-top"><span>In</span><span class="slider-val" id="val-bfade-in">0.4s</span></div>
+                  <input type="range" id="sl-bfade-in" min="0" max="5" step="0.1" value="0.4">
+                </div>
+                <div class="slider-row" style="margin-bottom:0;">
+                  <div class="slider-top"><span>Out</span><span class="slider-val" id="val-bfade-out">0.5s</span></div>
+                  <input type="range" id="sl-bfade-out" min="0" max="5" step="0.1" value="0.5">
+                </div>
+              </div>
+            </div>
           </div>
           <div class="mixer-strip">
             <div class="strip-top">
@@ -401,6 +443,32 @@
 <audio id="bgm-audio" preload="none" loop></audio>
 <audio id="bgm-audition" preload="none"></audio>
 <div id="toast"></div>
+<div class="modal-backdrop" id="render-modal">
+  <div class="modal-card">
+    <div class="modal-hdr">
+      <span>🎬 Render Final Video (Single-File Overwrite)</span>
+      <button class="btn sm" id="btn-render-close">×</button>
+    </div>
+    <div class="modal-body">
+      <div id="render-mode-desc" style="color:var(--text-dim);margin-bottom:8px;">
+        Output always overwrites <code>output/render_final.mp4</code> so storage stays clean, and revisions are tracked with Git.
+      </div>
+      <label style="display:flex;align-items:center;gap:6px;margin-bottom:6px;font-size:11px;cursor:pointer;">
+        <input type="checkbox" id="chk-render-smoke">
+        <span>Smoke test only (quick 3-clip check instead of full sequence)</span>
+      </label>
+      <div class="cmd-box" id="render-cmd-box"></div>
+      <div class="grid-3" style="margin-top:8px;">
+        <button class="btn primary" id="btn-render-save-json" style="justify-content:center;">💾 Save State JSON</button>
+        <button class="btn" id="btn-render-copy-cmd" style="justify-content:center;">📋 Copy Command</button>
+        <button class="btn" id="btn-render-dl-bat" style="justify-content:center;">⚙ Download .bat</button>
+      </div>
+      <button class="btn render-btn" id="btn-render-start-http" style="width:100%;justify-content:center;margin-top:8px;display:none;">▶ Start Render Now (Server)</button>
+      <div id="render-status-line" style="font-family:var(--font-mono);font-size:10px;color:var(--green);margin-top:8px;"></div>
+      <pre class="render-log" id="render-log-box"></pre>
+    </div>
+  </div>
+</div>
 <script id="embedded-project-state" type="application/json">
 {
   "schemaVersion": "5.0",

@@ -478,3 +478,50 @@
   #toast.show { opacity: 1; transform: translateY(0); }
   #toast.ok { border-color: var(--green); color: #d1fae5; }
   #toast.err { border-color: var(--red); color: #fee2e2; }
+  /* Render Final button & modal */
+  .btn.render-btn {
+    background: linear-gradient(135deg, #059669, #10b981);
+    border-color: #34d399; color: #022c22; font-weight: 800;
+  }
+  .btn.render-btn:hover:not(:disabled) { background: linear-gradient(135deg, #10b981, #34d399); color: #022c22; }
+  .modal-backdrop {
+    position: fixed; inset: 0; background: rgba(2,6,23,0.78); backdrop-filter: blur(4px);
+    display: none; align-items: center; justify-content: center; z-index: 2000;
+  }
+  .modal-backdrop.show { display: flex; }
+  .modal-card {
+    width: min(560px, 92vw); background: #141923; border: 1px solid var(--border-strong);
+    border-radius: 10px; box-shadow: 0 24px 64px rgba(0,0,0,0.72); overflow: hidden;
+  }
+  .modal-hdr {
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 10px 14px; background: #10141c; border-bottom: 1px solid var(--border);
+    font-weight: 800; font-size: 13px; color: #f8fafc;
+  }
+  .modal-body { padding: 14px; font-size: 11.5px; color: var(--text); line-height: 1.45; }
+  .cmd-box {
+    font-family: var(--font-mono); font-size: 10.5px; background: #0a0e14;
+    border: 1px solid var(--border-strong); border-radius: 6px; padding: 8px 10px;
+    color: #7dd3fc; overflow-x: auto; white-space: pre-wrap; word-break: break-all; margin: 8px 0;
+  }
+  .render-log {
+    font-family: var(--font-mono); font-size: 9.8px; background: #090d12;
+    border: 1px solid var(--border); border-radius: 6px; padding: 8px;
+    height: 120px; overflow-y: auto; color: #cbd5e1; white-space: pre-wrap; margin-top: 8px; display: none;
+  }
+  .render-log.show { display: block; }
+  .fade-card {
+    background: var(--bg-panel-alt); border: 1px solid var(--border); border-radius: 6px;
+    padding: 7px 8px; margin-top: 7px; margin-bottom: 7px;
+  }
+  .fade-card-hdr {
+    font-size: 9.6px; font-weight: 800; text-transform: uppercase; letter-spacing: 0.05em;
+    color: var(--accent); margin-bottom: 5px; display: flex; justify-content: space-between; align-items: center;
+  }
+  #video-fade-overlay {
+    position: absolute; inset: 0; background: #000; opacity: 0; pointer-events: none; z-index: 4;
+  }
+  .fade-ramp-svg {
+    position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; z-index: 3;
+  }
+

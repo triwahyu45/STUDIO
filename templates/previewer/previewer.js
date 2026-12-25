@@ -273,7 +273,7 @@
     return Math.max(0, Math.min(1.5, Number(tr.volume) || 0));
   }
   function applyVolumes() {
-    video.volume = Math.min(1, effectiveGain('a1'));
+    const cNow = activeClip(); const afNow = cNow ? fadeEnvelope(getLocalTime(), cNow.dur, cNow.audioFadeIn, cNow.audioFadeOut) : 1; video.volume = Math.min(1, effectiveGain('a1') * afNow);
     video.muted = effectiveGain('a1') <= 0.001;
     const g2 = effectiveGain('a2');
     bgmAudio.volume = Math.min(1, g2);
@@ -357,6 +357,8 @@
     const vtCss = buildTransformCSS(vTr, motionCSS(state.layers?.video?.motion, localT));
     video.style.transform = vtCss; video.style.opacity = String(vTr.opacity ?? 1);
     demoCanvas.style.transform = vtCss; demoCanvas.style.opacity = String(vTr.opacity ?? 1);
+
+    applyFadeVisualsAndAudio(localT);
 
     // 3D transform on subtitle dialog bar
     const sTr = state.layers?.subtitleBar?.transform || DEF_TR;
@@ -761,6 +763,7 @@
       `Orig: ${esc(c.src.split('/').pop())}<br>` +
       `Proxy: ${c.previewSrc ? esc(c.previewSrc.split('/').pop()) : 'none'}<br>` +
       `In/Out: ${c.ss.toFixed(1)}s → ${(c.ss + c.dur).toFixed(1)}s (${c.dur.toFixed(1)}s) • Stab: ${c.stab ? 'ON' : 'OFF'}`;
+    syncFadeUI();
     applyGradeAndTransforms(getLocalTime());
   }
 
@@ -1081,7 +1084,7 @@
         state.clips.forEach((c, ci) => {
           const x = c.timelineStart * pxPerSec;
           const w = Math.max(4, c.dur * pxPerSec);
-          inner += `<div class="tl-clip v1-${esc(c.scene)}${ci === activeIdx ? ' selected' : ''}" data-idx="${ci}" style="left:${x}px;width:${w}px;">${esc(c.tag)}</div>`;
+          inner += `<div class="tl-clip v1-${esc(c.scene)}${ci === activeIdx ? ' selected' : ''}" data-idx="${ci}" style="left:${x}px;width:${w}px;">${esc(c.tag)}${fadeRampSvg(c.dur, c.fadeIn, c.fadeOut, '#38bdf8')}</div>`;
         });
       } else if (tr.id === 'v2_overlays') {
         state.clips.forEach((c, ci) => {
@@ -1111,14 +1114,14 @@
         state.clips.forEach((c, ci) => {
           const x = c.timelineStart * pxPerSec;
           const w = Math.max(4, c.dur * pxPerSec);
-          inner += `<div class="tl-wf-clip a1${ci === activeIdx ? ' selected' : ''}" data-idx="${ci}" style="left:${x}px;width:${w}px;" title="${esc(c.tag)} dialog audio"><canvas class="wf-cv" data-wf-kind="a1" data-idx="${ci}"></canvas>${w > 34 ? `<span class="wf-lbl">${esc(c.tag)}</span>` : ''}</div>`;
+          inner += `<div class="tl-wf-clip a1${ci === activeIdx ? ' selected' : ''}" data-idx="${ci}" style="left:${x}px;width:${w}px;" title="${esc(c.tag)} dialog audio"><canvas class="wf-cv" data-wf-kind="a1" data-idx="${ci}"></canvas>${w > 34 ? `<span class="wf-lbl">${esc(c.tag)}</span>` : ''}${fadeRampSvg(c.dur, c.audioFadeIn, c.audioFadeOut, '#34d399')}</div>`;
         });
       } else if (tr.id === 'a2_bgm') {
         (state.bgmSpans || []).forEach((sp, si) => {
           const lbl = (state.bgm || []).find(b => b.url === sp.url)?.label || sp.url.split('/').pop();
           const x = sp.start * pxPerSec;
           const w = Math.max(8, (sp.end - sp.start) * pxPerSec);
-          inner += `<div class="tl-wf-clip a2" data-span="${si}" style="left:${x}px;width:${w}px;" title="BGM: ${esc(lbl)}"><canvas class="wf-cv" data-wf-kind="a2" data-span="${si}"></canvas><span class="wf-lbl">♪ ${esc(lbl)}</span></div>`;
+          const sc = state.clips.find(x => Math.abs(x.timelineStart - sp.start) < 0.05); const ec = state.clips.find(x => Math.abs(x.timelineEnd - sp.end) < 0.05); const bFi = sc?.bgmFadeIn ?? 0.35; const bFo = ec?.bgmFadeOut ?? 0.45; inner += `<div class="tl-wf-clip a2" data-span="${si}" style="left:${x}px;width:${w}px;" title="BGM: ${esc(lbl)}"><canvas class="wf-cv" data-wf-kind="a2" data-span="${si}"></canvas><span class="wf-lbl">♪ ${esc(lbl)}</span>${fadeRampSvg(sp.end - sp.start, bFi, bFo, '#fb923c')}</div>`;
         });
       } else if (tr.id === 'a3_sfx') {
         state.clips.forEach((c, ci) => {
@@ -1588,6 +1591,212 @@
     if (e.code === 'Space') { e.preventDefault(); togglePlay(); }
     else if (e.key === 'ArrowLeft') { e.preventDefault(); pausePlay(); seekLocal(getLocalTime() - 0.1); }
     else if (e.key === 'ArrowRight') { e.preventDefault(); pausePlay(); seekLocal(getLocalTime() + 0.1); }
+  });
+
+
+  // --- VIDEO / AUDIO / BGM FADE ENVELOPES + TIMELINE RAMPS ---
+  function clampFade(val, dur) {
+    const d = Math.max(0.1, Number(dur) || 0.1);
+    return Math.max(0, Math.min(d / 2, Number(val) || 0));
+  }
+  function fadeEnvelope(localT, dur, fIn, fOut) {
+    let g = 1;
+    const fi = clampFade(fIn, dur);
+    const fo = clampFade(fOut, dur);
+    if (fi > 0.01 && localT < fi) g = Math.min(g, Math.max(0, localT / fi));
+    if (fo > 0.01 && localT > dur - fo) g = Math.min(g, Math.max(0, (dur - localT) / fo));
+    return Math.max(0, Math.min(1, g));
+  }
+  function getClipFadeObj(c) {
+    return {
+      vIn: Math.max(0, Number(c?.fadeIn) || 0),
+      vOut: Math.max(0, Number(c?.fadeOut) || 0),
+      aIn: Math.max(0, Number(c?.audioFadeIn) || 0),
+      aOut: Math.max(0, Number(c?.audioFadeOut) || 0),
+      bIn: (c && c.bgmFadeIn !== undefined && c.bgmFadeIn !== null) ? Math.max(0, Number(c.bgmFadeIn)) : 0.35,
+      bOut: (c && c.bgmFadeOut !== undefined && c.bgmFadeOut !== null) ? Math.max(0, Number(c.bgmFadeOut)) : 0.45,
+    };
+  }
+  function applyFadeVisualsAndAudio(localT) {
+    const c = activeClip();
+    const fadeEl = document.getElementById('video-fade-overlay');
+    if (!c) { if (fadeEl) fadeEl.style.opacity = '0'; return; }
+    const f = getClipFadeObj(c);
+    const vGain = fadeEnvelope(localT, c.dur, f.vIn, f.vOut);
+    if (fadeEl) fadeEl.style.opacity = String(Math.max(0, Math.min(1, 1 - vGain)).toFixed(3));
+    const aGain = fadeEnvelope(localT, c.dur, f.aIn, f.aOut);
+    const baseA1 = effectiveGain('a1');
+    video.volume = Math.min(1, baseA1 * aGain);
+    video.muted = (baseA1 <= 0.001);
+    const sp = findBgmSpanAt(seqTime);
+    if (sp && effectiveGain('a2') > 0.001) {
+      const spDur = Math.max(0.1, sp.end - sp.start);
+      const spLocal = Math.max(0, Math.min(spDur, seqTime - sp.start));
+      const bGain = fadeEnvelope(spLocal, spDur, f.bIn, f.bOut);
+      bgmAudio.volume = Math.min(1, effectiveGain('a2') * bGain);
+    }
+  }
+  function fadeRampSvg(dur, fIn, fOut, strokeColor) {
+    const fi = clampFade(fIn, dur);
+    const fo = clampFade(fOut, dur);
+    if (fi <= 0.01 && fo <= 0.01) return '';
+    const d = Math.max(0.1, Number(dur) || 1);
+    const pIn = Math.min(50, (fi / d) * 100);
+    const pOut = Math.min(50, (fo / d) * 100);
+    let out = '<svg class="fade-ramp-svg" viewBox="0 0 100 100" preserveAspectRatio="none">';
+    if (fi > 0.01) {
+      out += `<polygon points="0,0 ${pIn.toFixed(1)},0 0,100" fill="rgba(2,6,23,0.62)"/>` +
+        `<line x1="0" y1="100" x2="${pIn.toFixed(1)}" y2="0" stroke="${strokeColor}" stroke-width="2" vector-effect="non-scaling-stroke"/>`;
+    }
+    if (fo > 0.01) {
+      const x0 = (100 - pOut).toFixed(1);
+      out += `<polygon points="${x0},0 100,0 100,100" fill="rgba(2,6,23,0.62)"/>` +
+        `<line x1="${x0}" y1="0" x2="100" y2="100" stroke="${strokeColor}" stroke-width="2" vector-effect="non-scaling-stroke"/>`;
+    }
+    return out + '</svg>';
+  }
+  function syncFadeUI() {
+    const c = activeClip();
+    if (!c) return;
+    const f = getClipFadeObj(c);
+    const set = (id, vId, v) => {
+      const el = document.getElementById(id);
+      const vl = document.getElementById(vId);
+      if (el) el.value = String(v.toFixed(1));
+      if (vl) vl.textContent = v.toFixed(1) + 's';
+    };
+    set('sl-vfade-in', 'val-vfade-in', f.vIn);
+    set('sl-vfade-out', 'val-vfade-out', f.vOut);
+    set('sl-afade-in', 'val-afade-in', f.aIn);
+    set('sl-afade-out', 'val-afade-out', f.aOut);
+    set('sl-bfade-in', 'val-bfade-in', f.bIn);
+    set('sl-bfade-out', 'val-bfade-out', f.bOut);
+  }
+  [
+    ['sl-vfade-in', 'fadeIn'], ['sl-vfade-out', 'fadeOut'],
+    ['sl-afade-in', 'audioFadeIn'], ['sl-afade-out', 'audioFadeOut'],
+    ['sl-bfade-in', 'bgmFadeIn'], ['sl-bfade-out', 'bgmFadeOut'],
+  ].forEach(([id, key]) => {
+    const el = document.getElementById(id);
+    if (!el) return;
+    el.addEventListener('pointerdown', pushUndo);
+    el.addEventListener('input', () => {
+      const c = activeClip(); if (!c) return;
+      c[key] = Number(el.value) || 0;
+      setDirty(true); syncFadeUI(); applyFadeVisualsAndAudio(getLocalTime()); renderTimeline();
+    });
+  });
+  document.getElementById('btn-vfade-reset')?.addEventListener('click', () => {
+    const c = activeClip(); if (!c) return; pushUndo();
+    c.fadeIn = 0; c.fadeOut = 0; setDirty(true); syncFadeUI(); applyFadeVisualsAndAudio(getLocalTime()); renderTimeline();
+  });
+  document.getElementById('btn-afade-reset')?.addEventListener('click', () => {
+    const c = activeClip(); if (!c) return; pushUndo();
+    c.audioFadeIn = 0; c.audioFadeOut = 0; setDirty(true); syncFadeUI(); applyFadeVisualsAndAudio(getLocalTime()); renderTimeline();
+  });
+  document.getElementById('btn-bfade-reset')?.addEventListener('click', () => {
+    const c = activeClip(); if (!c) return; pushUndo();
+    c.bgmFadeIn = 0; c.bgmFadeOut = 0; setDirty(true); syncFadeUI(); applyFadeVisualsAndAudio(getLocalTime()); renderTimeline();
+  });
+
+  // --- RENDER FINAL MODAL (Offline file:/// + Live HTTP Server) ---
+  let renderPollTimer = null;
+  function buildRenderCmd() {
+    const isSmoke = !!document.getElementById('chk-render-smoke')?.checked;
+    return 'python -B "render_final.py" --state "project-state.json"' + (isSmoke ? ' --smoke-clips 0,5,37 --max-clip-sec 6.0' : '');
+  }
+  function updateRenderModalCmd() {
+    const box = document.getElementById('render-cmd-box');
+    if (box) box.textContent = buildRenderCmd();
+  }
+  function openRenderModal() {
+    pausePlay();
+    recalcTimeline();
+    try { localStorage.setItem(DRAFT_KEY, JSON.stringify(state)); } catch (_) {}
+    updateRenderModalCmd();
+    const httpBtn = document.getElementById('btn-render-start-http');
+    const modeDesc = document.getElementById('render-mode-desc');
+    if (IS_HTTP) {
+      httpBtn.style.display = 'flex';
+      modeDesc.innerHTML = 'Server mode active — click <b>Start Render Now</b> to save <code>project-state.json</code> and overwrite <code>output/render_final.mp4</code> directly.';
+    } else {
+      httpBtn.style.display = 'none';
+      modeDesc.innerHTML = 'Offline mode (<code>file:///</code>) — save <code>project-state.json</code> into <code>Assets/VlogPipeline/</code>, then copy the command or double-click <code>Render_Final.bat</code> to overwrite <code>output/render_final.mp4</code>.';
+    }
+    document.getElementById('render-modal').classList.add('show');
+  }
+  function closeRenderModal() {
+    document.getElementById('render-modal').classList.remove('show');
+    if (renderPollTimer) { clearInterval(renderPollTimer); renderPollTimer = null; }
+  }
+  document.getElementById('btn-render')?.addEventListener('click', openRenderModal);
+  document.getElementById('btn-render-close')?.addEventListener('click', closeRenderModal);
+  document.getElementById('render-modal')?.addEventListener('click', (e) => { if (e.target.id === 'render-modal') closeRenderModal(); });
+  document.getElementById('chk-render-smoke')?.addEventListener('change', updateRenderModalCmd);
+  document.getElementById('btn-render-save-json')?.addEventListener('click', saveState);
+  document.getElementById('btn-render-copy-cmd')?.addEventListener('click', () => {
+    const cmd = buildRenderCmd();
+    navigator.clipboard?.writeText(cmd).then(() => toast('Render command copied!', 'ok')).catch(() => toast('Select & copy command from box'));
+  });
+  document.getElementById('btn-render-dl-bat')?.addEventListener('click', () => {
+    const bat = '@echo off\r\ncd /d "%~dp0"\r\n' + buildRenderCmd() + '\r\necho.\r\npause\r\n';
+    const blob = new Blob([bat], { type: 'text/plain' });
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = 'Render_Final.bat';
+    document.body.appendChild(a); a.click();
+    setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 250);
+    toast('Downloaded Render_Final.bat — put in project folder & double-click!', 'ok');
+  });
+  async function pollRenderStatus() {
+    const statusLine = document.getElementById('render-status-line');
+    const logBox = document.getElementById('render-log-box');
+    try {
+      const r = await fetch('/api/render-status');
+      const d = await r.json();
+      logBox.classList.add('show');
+      logBox.textContent = (d.logTail || []).join('\n');
+      logBox.scrollTop = logBox.scrollHeight;
+      if (d.running) {
+        statusLine.textContent = 'Rendering output/render_final.mp4...';
+        statusLine.style.color = '#fbbf24';
+      } else {
+        if (renderPollTimer) { clearInterval(renderPollTimer); renderPollTimer = null; }
+        document.getElementById('btn-render-start-http').disabled = false;
+        if (d.returncode === 0) {
+          statusLine.textContent = 'PASS — output/render_final.mp4 updated!';
+          statusLine.style.color = '#34d399';
+        } else {
+          statusLine.textContent = 'Render failed (code ' + d.returncode + ')';
+          statusLine.style.color = '#f87171';
+        }
+      }
+    } catch (err) {
+      statusLine.textContent = 'Status poll error: ' + err.message;
+    }
+  }
+  document.getElementById('btn-render-start-http')?.addEventListener('click', async () => {
+    const statusLine = document.getElementById('render-status-line');
+    const btn = document.getElementById('btn-render-start-http');
+    btn.disabled = true;
+    statusLine.textContent = 'Saving state & starting render...';
+    statusLine.style.color = '#fbbf24';
+    try {
+      await fetch('/api/save-state', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(state) });
+      const isSmoke = !!document.getElementById('chk-render-smoke')?.checked;
+      const r = await fetch('/api/render', {
+        method: 'POST', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(isSmoke ? { smokeClips: '0,5,37', maxClipSec: 6.0, noGit: true } : {}),
+      });
+      const d = await r.json();
+      if (!r.ok || !d.ok) throw new Error(d.error || 'Server rejected render');
+      pollRenderStatus();
+      renderPollTimer = setInterval(pollRenderStatus, 1200);
+    } catch (err) {
+      btn.disabled = false;
+      statusLine.textContent = 'Error: ' + err.message;
+      statusLine.style.color = '#f87171';
+    }
   });
 
   initLoad();
