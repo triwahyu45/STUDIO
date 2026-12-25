@@ -68,7 +68,7 @@
       bgmPendingSeek = null;
       try { bgmAudio.currentTime = targetT; } catch (_) {}
       if (isPlaying && findBgmSpanAt(seqTime) && effectiveGain('a2') > 0.001) {
-        bgmAudio.volume = Math.min(1, effectiveGain('a2'));
+        bgmAudio.volume = Math.min(1, effectiveGain('a2') * getBgmSpanGain(seqTime));
         bgmAudio.muted = false;
         bgmAudio.play().catch(() => {});
       }
@@ -131,7 +131,7 @@
     } else {
       bgmPendingSeek = offset;
     }
-    bgmAudio.volume = Math.min(1, gain);
+    bgmAudio.volume = Math.min(1, gain * getBgmSpanGain(tSeq));
     bgmAudio.muted = false;
     if (shouldPlay && isPlaying) {
       if (bgmAudio.readyState >= 1 && bgmAudio.paused) bgmAudio.play().catch(() => {});
@@ -276,7 +276,7 @@
     const cNow = activeClip(); const afNow = cNow ? fadeEnvelope(getLocalTime(), cNow.dur, cNow.audioFadeIn, cNow.audioFadeOut) : 1; video.volume = Math.min(1, effectiveGain('a1') * afNow);
     video.muted = effectiveGain('a1') <= 0.001;
     const g2 = effectiveGain('a2');
-    bgmAudio.volume = Math.min(1, g2);
+    bgmAudio.volume = Math.min(1, g2 * getBgmSpanGain(seqTime));
     bgmAudio.muted = g2 <= 0.001;
     if (g2 <= 0.001 && !bgmAudio.paused) bgmAudio.pause();
   }
@@ -562,6 +562,8 @@
 
     bgmAudio.pause();
     const clampedLocal = Math.max(0, Math.min(c.dur - 0.03, localOffset));
+    seqTime = c.timelineStart + clampedLocal;
+    applyFadeVisualsAndAudio(clampedLocal);
     if (isDemoClip(c)) {
       video.pause(); video.style.display = 'none'; demoCanvas.style.display = 'block';
       demoClock = clampedLocal; drawDemoFrame(c, demoClock);
@@ -717,12 +719,18 @@
   }
   requestAnimationFrame(tick);
 
+  const playingSfx = new Set();
   function playSfx(url, gain = 1) {
+    if (!url || url.startsWith('demo:')) return;
     const g = effectiveGain('a3') * gain;
     if (g <= 0.001) return;
     const a = new Audio(resolveUrl(url));
     a.volume = Math.min(1, g);
-    a.play().catch(() => {});
+    const remove = () => playingSfx.delete(a);
+    a.addEventListener('ended', remove, { once: true });
+    a.addEventListener('error', remove, { once: true });
+    playingSfx.add(a);
+    a.play().catch(remove);
   }
 
   // UI Sync Helpers
@@ -879,7 +887,8 @@
     insp.style.display = 'block';
     document.getElementById('el-name').value = sel.name || '';
     document.getElementById('el-text').value = sel.text || '';
-    document.getElementById('el-src').value = sel.src || '';
+    const sourceInput = document.getElementById('el-src');
+    sourceInput.value = sel.src?.startsWith('data:') ? (sel.fileLabel || '') : (sel.src || '');
     document.getElementById('el-clip').value = sel.clipTag || '*';
     document.getElementById('el-size').value = sel.fontSize || 28;
     document.getElementById('el-start').value = sel.start ?? 0;
@@ -999,6 +1008,11 @@
       }
     });
   }
+  let waveformResizeTimer = 0;
+  window.addEventListener('resize', () => {
+    clearTimeout(waveformResizeTimer);
+    waveformResizeTimer = setTimeout(renderWaveforms, 100);
+  }, { passive: true });
   async function extractWaveformFromFile(file, rate = 4) {
     try {
       const buf = await file.arrayBuffer();
@@ -1121,7 +1135,8 @@
           const lbl = (state.bgm || []).find(b => b.url === sp.url)?.label || sp.url.split('/').pop();
           const x = sp.start * pxPerSec;
           const w = Math.max(8, (sp.end - sp.start) * pxPerSec);
-          const sc = state.clips.find(x => Math.abs(x.timelineStart - sp.start) < 0.05); const ec = state.clips.find(x => Math.abs(x.timelineEnd - sp.end) < 0.05); const bFi = sc?.bgmFadeIn ?? 0.35; const bFo = ec?.bgmFadeOut ?? 0.45; inner += `<div class="tl-wf-clip a2" data-span="${si}" style="left:${x}px;width:${w}px;" title="BGM: ${esc(lbl)}"><canvas class="wf-cv" data-wf-kind="a2" data-span="${si}"></canvas><span class="wf-lbl">♪ ${esc(lbl)}</span>${fadeRampSvg(sp.end - sp.start, bFi, bFo, '#fb923c')}</div>`;
+          const { fadeIn: bFi, fadeOut: bFo } = getBgmSpanFades(sp);
+          inner += `<div class="tl-wf-clip a2" data-span="${si}" style="left:${x}px;width:${w}px;" title="BGM: ${esc(lbl)}"><canvas class="wf-cv" data-wf-kind="a2" data-span="${si}"></canvas><span class="wf-lbl">♪ ${esc(lbl)}</span>${fadeRampSvg(sp.end - sp.start, bFi, bFo, '#fb923c')}</div>`;
         });
       } else if (tr.id === 'a3_sfx') {
         state.clips.forEach((c, ci) => {
@@ -1265,6 +1280,12 @@
     return JSON.parse(el.textContent);
   }
   function hydrateState(data, msg) {
+    pausePlay();
+    stopAudition();
+    stopBgmHard();
+    for (const audio of playingSfx) audio.pause();
+    playingSfx.clear();
+    lastSfxKey = '';
     state = data;
     if (!state.layers) state.layers = { video: { transform: clone(DEF_TR), motion: 'none' }, subtitleBar: { transform: clone(DEF_TR), motion: 'none' }, overlays: {} };
     if (!state.elements) state.elements = [];
@@ -1467,7 +1488,10 @@
       else if (f === 'size') el.fontSize = Number(e.target.value) || 24;
       else if (f === 'start' || f === 'end') el[f] = Number(e.target.value) || 0;
       else if (f === 'motion') el.motionTemplate = e.target.value;
-      else el[f] = e.target.value;
+      else if (f === 'src') {
+        el.src = e.target.value;
+        delete el.fileLabel;
+      } else el[f] = e.target.value;
       setDirty(true); renderTimeline(); renderOverlays(getLocalTime());
     });
   });
@@ -1477,10 +1501,11 @@
     if (!f || !el) return;
     const reader = new FileReader();
     reader.onload = () => {
+      if (!state.elements.includes(el)) return;
       pushUndo();
       el.type = 'image';
       el.src = String(reader.result);
-      document.getElementById('el-src').value = f.name;
+      el.fileLabel = f.name;
       setDirty(true); renderElementsPanel(); renderOverlays(getLocalTime());
       toast(`Replaced image with ${f.name} (DataURL offline)`, 'ok');
     };
@@ -1521,13 +1546,15 @@
   document.getElementById('btn-bgm-preview').addEventListener('click', (e) => {
     const url = document.getElementById('bgm-select').value;
     if (auditionPlaying) { stopAudition(); return; }
-    if (!url) return;
+    if (!url || url.startsWith('demo:')) return;
+    const button = e.currentTarget;
     bgmAudition.src = resolveUrl(url);
     bgmAudition.volume = Math.max(0.25, effectiveGain('a2') || 0.35);
     bgmAudition.play().then(() => {
+      if (bgmAudition.paused) return;
       auditionPlaying = true;
       bgmPreview = true;
-      e.currentTarget.textContent = '■ Stop';
+      button.textContent = '■ Stop';
     }).catch(() => {});
   });
 
@@ -1558,7 +1585,12 @@
     } : null;
     const ln = document.getElementById('ed-lt-name').value.trim();
     c.lt = ln ? { name: ln, sub: document.getElementById('ed-lt-sub').value.trim(), start: Number(document.getElementById('ed-lt-s').value) || 0, end: Number(document.getElementById('ed-lt-e').value) || Math.min(5, c.dur) } : null;
-    recalcTimeline(); setDirty(true); syncFXUI(); renderTimeline(); renderOverlays(getLocalTime());
+    recalcTimeline();
+    const localT = getLocalTime();
+    seqTime = c.timelineStart + localT;
+    setDirty(true); syncFXUI(); syncFadeUI();
+    applyFadeVisualsAndAudio(localT);
+    renderTimeline(); renderOverlays(localT);
     toast('Updated trim & overlays', 'ok');
   });
 
@@ -1574,12 +1606,13 @@
   rulerEl.addEventListener('pointerdown', (e) => {
     draggingHead = true; pausePlay();
     seekSequence(Math.max(0, e.clientX - rulerEl.getBoundingClientRect().left) / pxPerSec);
-    rulerEl.setPointerCapture(e.pointerId);
+    try { rulerEl.setPointerCapture(e.pointerId); } catch (_) { /* Synthetic/inactive pointers cannot be captured. */ }
   });
   rulerEl.addEventListener('pointermove', (e) => {
     if (draggingHead) seekSequence(Math.max(0, e.clientX - rulerEl.getBoundingClientRect().left) / pxPerSec);
   });
   rulerEl.addEventListener('pointerup', () => { draggingHead = false; });
+  rulerEl.addEventListener('pointercancel', () => { draggingHead = false; });
 
   // Keyboard shortcuts
   document.addEventListener('keydown', (e) => {
@@ -1587,6 +1620,11 @@
     if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 's') { e.preventDefault(); saveState(); return; }
     if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'z') { e.preventDefault(); e.shiftKey ? doRedo() : doUndo(); return; }
     if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'y') { e.preventDefault(); doRedo(); return; }
+    if (e.key === 'Escape' && document.getElementById('render-modal')?.classList.contains('show')) {
+      e.preventDefault();
+      closeRenderModal();
+      return;
+    }
     if (typing) return;
     if (e.code === 'Space') { e.preventDefault(); togglePlay(); }
     else if (e.key === 'ArrowLeft') { e.preventDefault(); pausePlay(); seekLocal(getLocalTime() - 0.1); }
@@ -1617,6 +1655,19 @@
       bOut: (c && c.bgmFadeOut !== undefined && c.bgmFadeOut !== null) ? Math.max(0, Number(c.bgmFadeOut)) : 0.45,
     };
   }
+  function getBgmSpanFades(sp) {
+    const sc = state.clips.find(c => c.bgm === sp.url && Math.abs(c.timelineStart - sp.start) < 0.05);
+    const ec = state.clips.find(c => c.bgm === sp.url && Math.abs(c.timelineEnd - sp.end) < 0.05);
+    return { fadeIn: sc?.bgmFadeIn ?? 0.35, fadeOut: ec?.bgmFadeOut ?? 0.45 };
+  }
+  function getBgmSpanGain(time) {
+    const span = findBgmSpanAt(time);
+    if (!span) return 0;
+    const { fadeIn, fadeOut } = getBgmSpanFades(span);
+    const duration = Math.max(0.1, span.end - span.start);
+    const local = Math.max(0, Math.min(duration, time - span.start));
+    return fadeEnvelope(local, duration, fadeIn, fadeOut);
+  }
   function applyFadeVisualsAndAudio(localT) {
     const c = activeClip();
     const fadeEl = document.getElementById('video-fade-overlay');
@@ -1628,13 +1679,7 @@
     const baseA1 = effectiveGain('a1');
     video.volume = Math.min(1, baseA1 * aGain);
     video.muted = (baseA1 <= 0.001);
-    const sp = findBgmSpanAt(seqTime);
-    if (sp && effectiveGain('a2') > 0.001) {
-      const spDur = Math.max(0.1, sp.end - sp.start);
-      const spLocal = Math.max(0, Math.min(spDur, seqTime - sp.start));
-      const bGain = fadeEnvelope(spLocal, spDur, f.bIn, f.bOut);
-      bgmAudio.volume = Math.min(1, effectiveGain('a2') * bGain);
-    }
+    bgmAudio.volume = Math.min(1, effectiveGain('a2') * getBgmSpanGain(seqTime));
   }
   function fadeRampSvg(dur, fIn, fOut, strokeColor) {
     const fi = clampFade(fIn, dur);
@@ -1662,8 +1707,14 @@
     const set = (id, vId, v) => {
       const el = document.getElementById(id);
       const vl = document.getElementById(vId);
-      if (el) el.value = String(v.toFixed(1));
-      if (vl) vl.textContent = v.toFixed(1) + 's';
+      const clamped = clampFade(v, c.dur);
+      const label = String(Number(clamped.toFixed(3)));
+      if (el) {
+        el.max = String(c.dur / 2);
+        el.step = 'any';
+        el.value = String(clamped);
+      }
+      if (vl) vl.textContent = label + 's';
     };
     set('sl-vfade-in', 'val-vfade-in', f.vIn);
     set('sl-vfade-out', 'val-vfade-out', f.vOut);
@@ -1703,7 +1754,8 @@
   let renderPollTimer = null;
   function buildRenderCmd() {
     const isSmoke = !!document.getElementById('chk-render-smoke')?.checked;
-    return 'python -B "render_final.py" --state "project-state.json"' + (isSmoke ? ' --smoke-clips 0,5,37 --max-clip-sec 6.0' : '');
+    const smokeClips = state.clips.slice(0, 3).map((_, index) => index).join(',');
+    return 'python -B "render_final.py" --state "project-state.json"' + (isSmoke ? ' --smoke-clips ' + smokeClips + ' --max-clip-sec 6.0' : '');
   }
   function updateRenderModalCmd() {
     const box = document.getElementById('render-cmd-box');
@@ -1721,7 +1773,7 @@
       modeDesc.innerHTML = 'Server mode active — click <b>Start Render Now</b> to save <code>project-state.json</code> and overwrite <code>output/render_final.mp4</code> directly.';
     } else {
       httpBtn.style.display = 'none';
-      modeDesc.innerHTML = 'Offline mode (<code>file:///</code>) — save <code>project-state.json</code> into <code>Assets/VlogPipeline/</code>, then copy the command or double-click <code>Render_Final.bat</code> to overwrite <code>output/render_final.mp4</code>.';
+      modeDesc.innerHTML = 'Offline mode (<code>file:///</code>) — save <code>project-state.json</code> next to <code>render_final.py</code>, then copy the command or double-click <code>Render_Final.bat</code> to overwrite <code>output/render_final.mp4</code>.';
     }
     document.getElementById('render-modal').classList.add('show');
   }
