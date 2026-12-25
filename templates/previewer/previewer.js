@@ -360,10 +360,12 @@
 
     applyFadeVisualsAndAudio(localT);
 
-    // 3D transform on subtitle dialog bar
+    // 3D transform on subtitle dialog bar (scaled 1:1 from 1920px canvas coords)
+    const scaleF = (monitorBox.clientWidth || 720) / 1920;
     const sTr = state.layers?.subtitleBar?.transform || DEF_TR;
+    const sScaled = { ...sTr, x: (sTr.x || 0) * scaleF, y: (sTr.y || 0) * scaleF, z: (sTr.z || 0) * scaleF };
     const sDlg = document.getElementById('sub-dialog');
-    sDlg.style.transform = buildTransformCSS(sTr, motionCSS(state.layers?.subtitleBar?.motion, localT));
+    sDlg.style.transform = buildTransformCSS(sScaled, motionCSS(state.layers?.subtitleBar?.motion, localT));
     sDlg.style.opacity = String(sTr.opacity ?? 1);
   }
 
@@ -382,24 +384,27 @@
       document.getElementById('ov-badge-s').textContent = c.badge[1] || '';
       document.getElementById('ov-rec-dot').style.opacity = (Math.floor(localT * 2) % 2 === 0) ? '1' : '0.35';
       const [ox, oy] = ovCfg.badgeOffset || [0, 0];
-      badgeEl.style.transform = `translate(${ox}px, ${oy}px)`;
+      const sfB = (monitorBox.clientWidth || 720) / 1920;
+      badgeEl.style.transform = `translate(${(ox * sfB).toFixed(1)}px, ${(oy * sfB).toFixed(1)}px)`;
       badgeEl.classList.add('show');
     } else badgeEl.classList.remove('show');
 
     const callEl = document.getElementById('ov-callout');
     if (c.callout && c.callout.text && localT >= c.callout.start && localT <= c.callout.end) {
       const [ox, oy] = ovCfg.calloutOffset || [0, 0];
+      const sfC = (monitorBox.clientWidth || 720) / 1920;
       callEl.textContent = c.callout.text;
       callEl.className = `ov-callout draggable show ${c.callout.color || ''}`;
-      callEl.style.transform = `translate(${ox}px, ${oy}px) rotate(${c.callout.rot || 0}deg)`;
+      callEl.style.transform = `translate(${(ox * sfC).toFixed(1)}px, ${(oy * sfC).toFixed(1)}px) rotate(${c.callout.rot || 0}deg)`;
     } else callEl.className = 'ov-callout draggable';
 
     const ltEl = document.getElementById('ov-lt');
     if (c.lt && c.lt.name && localT >= c.lt.start && localT <= c.lt.end) {
       const [ox, oy] = ovCfg.ltOffset || [0, 0];
+      const sfL = (monitorBox.clientWidth || 720) / 1920;
       document.getElementById('ov-lt-name').textContent = c.lt.name;
       document.getElementById('ov-lt-sub').textContent = c.lt.sub || '';
-      ltEl.style.transform = `translate(${ox}px, ${oy}px)`;
+      ltEl.style.transform = `translate(${(ox * sfL).toFixed(1)}px, ${(oy * sfL).toFixed(1)}px)`;
       ltEl.classList.add('show');
     } else ltEl.classList.remove('show');
 
@@ -444,7 +449,7 @@
         return `<img class="custom-el custom-el-img${sel}" data-elid="${esc(el.id)}" src="${esc(resolveUrl(el.src))}" style="${css}" alt="${esc(el.name)}">`;
       }
       if (el.type === 'badge') {
-        return `<div class="custom-el custom-el-badge${sel}" data-elid="${esc(el.id)}" style="${css} color:${esc(el.color || '#38bdf8')}; border-color:${esc(el.color || '#38bdf8')}; background:${esc(el.bg || 'rgba(15,23,42,0.9)')}; font-size:${((el.fontSize || 22) * scaleF).toFixed(1)}px;">${esc(el.text || el.name)}</div>`;
+        return `<div class="custom-el custom-el-badge${sel}" data-elid="${esc(el.id)}" style="${css} color:${esc(el.color || '#38bdf8')}; border-color:${esc(el.color || '#38bdf8')}; background:${esc(el.bg || 'rgba(15,23,42,0.9)')}; font-size:${((el.fontSize || 22) * scaleF).toFixed(1)}px; box-shadow: 0.3cqi 0.3cqi 0 rgba(0,0,0,0.45), 0 0.6cqi 1.4cqi rgba(0,0,0,0.55);">${esc(el.text || el.name)}</div>`;
       }
       return `<div class="custom-el custom-el-text${sel}" data-elid="${esc(el.id)}" style="${css} color:${esc(el.color || '#f8fafc')}; font-size:${((el.fontSize || 38) * scaleF).toFixed(1)}px;">${esc(el.text || el.name)}</div>`;
     }).join('');
@@ -454,9 +459,18 @@
   }
 
   // Direct canvas drag-and-drop reposition synced bidirectionally with X/Y!
+  function isTrackLocked(trackId) {
+    const tr = (state?.tracks || []).find(t => t.id === trackId);
+    return !!(tr && tr.locked);
+  }
   function beginCanvasDrag(e, targetKey) {
     e.stopPropagation();
     const isEl = targetKey.startsWith('el_');
+    const lockId = isEl ? 'v4_elements' : (targetKey === 'subtitleBar' ? 'v3_subs' : 'v2_overlays');
+    if (isTrackLocked(lockId)) {
+      toast('Track is locked — unlock 🔒 in timeline to drag', 'err');
+      return;
+    }
     let startX = 0, startY = 0;
     if (isEl) {
       selectedElId = targetKey;
@@ -489,7 +503,7 @@
     if (!dragCtx) return;
     const dx = e.clientX - dragCtx.pX;
     const dy = e.clientY - dragCtx.pY;
-    const scaleTo1920 = dragCtx.isEl ? (1920 / Math.max(1, monitorBox.clientWidth)) : 1;
+    const scaleTo1920 = 1920 / Math.max(1, monitorBox.clientWidth);
     const nx = Math.round(dragCtx.startX + dx * scaleTo1920);
     const ny = Math.round(dragCtx.startY + dy * scaleTo1920);
     if (dragCtx.isEl) {
@@ -1491,7 +1505,15 @@
       else if (f === 'src') {
         el.src = e.target.value;
         delete el.fileLabel;
-      } else el[f] = e.target.value;
+      } else {
+        el[f] = e.target.value;
+        if (f === 'name') {
+          const cardName = document.querySelector(`.el-card[data-id="${el.id}"] .el-name`);
+          if (cardName) cardName.textContent = el.name || '(Untitled)';
+          const opt = document.querySelector(`#t3d-target option[value="${el.id}"]`);
+          if (opt) opt.textContent = `El: ${el.name || '(Untitled)'}`;
+        }
+      }
       setDirty(true); renderTimeline(); renderOverlays(getLocalTime());
     });
   });

@@ -231,7 +231,7 @@
   .ov-callout.orange { background: rgba(124,45,18,0.94); border-color: #fb923c; color: #ffedd5; }
 
   .ov-lt {
-    position: absolute; left: 3.2%; bottom: 22.5%;
+    position: absolute; left: 3.2%; bottom: 26.5%;
     display: none; align-items: center; gap: 0.85cqi;
     background: rgba(15,23,42,0.93);
     border: max(1.5px, 0.2cqi) solid #38bdf8;
