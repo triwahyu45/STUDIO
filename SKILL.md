@@ -74,6 +74,9 @@ Optional support: [Trakteer](https://trakteer.id/triwahyu45) or [Saweria](https:
 - **Save user taste:** After completing a run, note confirmed non-secret preferences/defaults (e.g. chosen style, language, chassis, voice) in `.agents/WORKSPACE_STATE.md` or local notes so future runs stay consistent.
 - **End-of-task tag:** Close non-trivial tasks with one short tag: `Skill: STUDIO` (or `Skill: STUDIO (Updated)` if improved); explain details only when asked.
 
+## Auto-Git (Mandatory for Code Projects)
+- Auto `git init` + binary-safe `.gitignore` (`*.mp4`, `*.mov`, `*.mkv`, `*.wav`, `*.mp3`, `proxies/`, `frames/`, `node_modules/`, `.env*`) if missing, and create structured `git commit` (`feat:`/`fix:`/`chore:`) after every verified previewer/script/state iteration.
+
 ## Updates & Feedback (Optional)
 
 - **Weekly update check (read-only):** At most every 7 days, if `~/.config/arsenal/check_updates.py` exists, run `python -B ~/.config/arsenal/check_updates.py --quiet` (zero telemetry, never auto-overwrites; disable with `--disable`).
@@ -82,5 +85,5 @@ Optional support: [Trakteer](https://trakteer.id/triwahyu45) or [Saweria](https:
 ## Vlog Motion Presets
 Use `references/vlog-motion-recipes.md` and `presets/vlog_motion_presets.json` for renderable code recipes.
 
-## HTML-First Project Preview (Zero-Server, Zero Bloat Renders)
-Use `references/html-project-preview-workflow.md`: ship **1 double-click standalone `Preview_Project.html` (`file://`, embedded JSON + relative media + `localStorage` save/export — NO server required!)** + git-tracked JSON (`project.json`/`subtitles.json`) as the editable AE/Premiere-style project file. Render **only 1 final MP4** after preview approval (never pile up `v1/v2/v3` multi-GB MP4 drafts).
+## HTML-First Project Preview (Zero-Server, Template-First, Single Overwrite Render)
+Use `references/html-project-preview-workflow.md`: **copy `templates/previewer/`** (`index.html`, `overlay_render.html`, `state-schema.json`) into every new video project (NEVER regenerate the NLE previewer from scratch!). Ship **1 double-click standalone `Preview_Project.html` (`file:///`, embedded `#embedded-project-state` JSON + relative media/proxies + `localStorage` draft — zero server required)** synced with git-tracked `project-state.json`. Render **one single overwrite output (`output/render_final.mp4`)** after approval (never pile up `v1/v2/v3` multi-GB MP4 drafts).

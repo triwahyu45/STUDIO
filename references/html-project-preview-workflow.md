@@ -1,37 +1,39 @@
-# HTML-First Project Preview Workflow (Zero-Server Double-Click Studio)
+# HTML-First Project Preview Workflow (Template-First, Zero-Server Studio)
 
-Treat **1 standalone interactive HTML file + 1 JSON project manifest (tracked in `git`)** as the editable project file (like After Effects `.aep` or Premiere `.prproj`). Anyone can simply **double-click `Preview_Project.html` (`file://`) — ZERO local server required** — to preview, tweak, and approve before rendering **1 single final MP4**.
+Treat **1 standalone interactive HTML file + 1 canonical `project-state.json` manifest (tracked in `git`)** as the editable project file (like After Effects `.aep` or Premiere `.prproj`). Every new video project **MUST start by copying [`../templates/previewer/`](../templates/previewer/)** — never regenerate the NLE previewer from scratch.
 
 ## Folder Contract
 
 ```text
 <project>/
-  Preview_Project.html        # Double-click Premiere/AE-style preview (works on file://!)
+  .git/                       # Auto-Git repo tracking text/code/state diffs only
+  .gitignore                  # Ignores *.mp4, *.mov, *.mkv, *.wav, *.mp3, proxies/, frames/, .env*
+  Preview_Project.html        # Copied from STUDIO/templates/previewer/index.html (works on file:///)
   Assets/
-    VlogPipeline/
-      .git/                   # Lightweight text diffs across revisions (no bloated MP4 drafts)
-      project.json            # Full timeline, cuts, grades, stabilizer flags, audio/SFX cues
-      subtitles.json          # Proofread speaker-colored subtitles
-      overlay.html            # 1:1 Playwright render overlay matching Preview_Project.html
-      avatars/                # Pure-code speaker pixel/SVG portraits (zero AI image gen)
-      audio/                  # Relative BGM files so file:// plays without CORS errors
-      sfx/                    # Relative SFX WAVs so file:// previews every cue natively
-      prebaked/               # Optional pre-rendered motion cards/outro (relative paths)
-      build_final.py          # Renders ONE final MP4 after user approves HTML preview
-  Final_Output.mp4            # Single approved final render (no v1/v2/v3 multi-GB clutter)
+    Pipeline/
+      project-state.json      # Canonical single source of truth (validated via state-schema.json)
+      overlay_render.html     # Copied from STUDIO/templates/previewer/overlay_render.html (1:1 1920x1080)
+      proxies/                # Optional 720p H.264 browser proxies (gitignored)
+      avatars/                # Pure-code SVG/pixel speaker portraits (zero AI image gen)
+      audio/                  # Relative BGM files so file:/// plays cleanly
+      sfx/                    # Relative SFX WAVs for live cue preview
+      render_final.py         # Renders ONE overwrite MP4 after preview approval
+  output/
+    render_final.mp4          # Single approved overwrite render (never v1/v2/v3 duplicates)
 ```
 
-## Core Rules (Zero-Server First!)
+## Core Rules (Zero-Server, Template-First, Auto-Git)
 
-1. **Must Work via Double-Click (`file://`) — Never Require a Server:**
-   - **Never** rely solely on `fetch('/api/...')` or absolute `/virtual-mount/` paths — browsers block `fetch` on `file://` and show `failed to fetch`.
-   - Use **relative paths only** for every video, avatar, BGM, SFX, and prebaked card (copy small external BGM/SFX into `Assets/VlogPipeline/{audio,sfx}/`).
-   - **Embed the initial JSON inline** inside `<script id="embedded-project" type="application/json">...</script>` (safely escaping `</` as `<\/`).
-   - Detect `location.protocol === 'file:'`: skip `fetch`, load `#embedded-project` (merging any saved `localStorage` draft), and make **Save** persist to `localStorage` + download updated `project.json`!
-   - Optional local HTTP server (`preview_server.py` with HTTP `Range` support) may be provided as a **bonus** for direct disk auto-save, never as a hard requirement.
-2. **Premiere Pro / AE-Style Usability:**
-   - Include a 4-pane dark layout: **Effects & Color Grade** (live CSS filter preview + stabilizer metadata flag), **16:9 Program Monitor** (real video + live overlays + safe margins), **Audio Mixer** (`Dialog`/`BGM`/`SFX` sliders + preview buttons + live subtitle/trim editor), and **Multi-Track Scrollable Timeline** (`V2 Overlays`, `V1 Video`, `A1 Dialog`, `A2 BGM`, `A3 SFX`) with ruler, draggable playhead, zoom, Undo/Redo, and `Space`/`J`/`K`/`L`/`←`/`→` shortcuts.
-3. **Clean Speaker-Colored Subtitle Bar (`Pojok Info` Dialog Pattern):**
-   - Rounded dark-navy dialog bar with crisp speaker-colored border: **pixel/vector speaker avatar on the LEFT + compact speaker name pill DIRECTLY UNDER the avatar**, and **clean crisp white text on the RIGHT** with colored keyword highlights (zero fat white stroke, zero sharp rectangular box, zero wasted vertical space above text).
-4. **One Single Final Render After Approval:**
-   - Iterate edits strictly in HTML/JSON + `git diff`. Render **1 final MP4** only after the preview looks and sounds right.
+1. **Copy `templates/previewer/` First:**
+   - Start from `templates/previewer/index.html`, `overlay_render.html`, and `state-schema.json` (demo canvas sequence runs cleanly out of the box offline with 0 errors and 0 missing media).
+   - Wire real media paths into `project-state.json` and re-embed the JSON inside `<script id="embedded-project-state" type="application/json">...</script>` (escaping `</` as `<\/`).
+2. **Must Work via Double-Click (`file:///`) — Zero Server Required:**
+   - Never rely on `fetch()` on `file:///`. Use **relative paths only** and overlay `localStorage` drafts cleanly with **Save State**, **Import**, and **Reset Draft**.
+   - Keep `loopClip = false` by default so Play crosses cuts smoothly; use async `loadAndSeekClip` with a cancellation token and visible error banner.
+   - For browser-unfriendly codecs (HEVC) or large files (`>200 MB`), transcode fast 720p H.264 `yuv420p` proxies (`-g 30`) and set `clip.previewSrc` while keeping `clip.src` pointing to the full-res original for `render_final.py`.
+3. **NLE Capabilities Included Out of the Box:**
+   - Dynamic top-to-bottom `tracks[]` where index `0` renders with highest `z-index` (Move Up/Down, Eye, Lock, Mute/Solo).
+   - Direct canvas drag-and-drop reposition synced to X/Y, 3D Space Transform (`X/Y/Z`, `RotX/Y/Z`, `Scale`, `Perspective`, `Opacity`), one-click color grades & motion templates, inline dialog subtitle bar editing (`Pojok Info` pattern: pixel avatar left + speaker pill directly under avatar + clean white text with zero fat white stroke), and offline `<input type="file">` asset replacement.
+4. **Single Overwrite Output + Auto-Git:**
+   - Always overwrite `output/render_final.mp4` (never pile up `v1/v2/v3` multi-GB MP4 drafts).
+   - Maintain `.git/` with binary-safe `.gitignore` and create a structured `git commit` (`feat:` / `fix:` / `chore:`) after every verified iteration.

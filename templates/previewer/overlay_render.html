@@ -1,0 +1,383 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Studio Overlay Renderer (1:1 project-state.json)</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body {
+    width: 1920px; height: 1080px; overflow: hidden;
+    background: transparent;
+    font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+    color: #f8fafc;
+  }
+  #stage {
+    position: relative; width: 1920px; height: 1080px; overflow: hidden;
+    background: transparent;
+  }
+  .track-layer {
+    position: absolute; inset: 0; pointer-events: none;
+    transform-origin: center center;
+  }
+  .ov-item { position: absolute; opacity: 0; will-change: transform, opacity; transform-origin: center center; }
+
+  #ov-badge {
+    top: 48px; left: 58px;
+    display: flex; align-items: center; gap: 14px;
+    background: rgba(15, 23, 42, 0.93);
+    border: 3.5px solid #38bdf8;
+    box-shadow: 6px 6px 0px rgba(2, 132, 199, 0.55), 0 14px 32px rgba(0,0,0,0.48);
+    border-radius: 999px;
+    padding: 11px 24px 11px 18px;
+  }
+  .rec-dot { width: 14px; height: 14px; border-radius: 50%; background: #ef4444; box-shadow: 0 0 12px #ef4444; }
+  .badge-kicker { font-family: 'Consolas', 'Courier New', monospace; font-weight: 900; font-size: 21px; letter-spacing: 1.5px; color: #38bdf8; }
+  .badge-sep { width: 2.5px; height: 22px; background: rgba(148,163,184,0.45); border-radius: 2px; }
+  .badge-sub { font-size: 20px; font-weight: 800; color: #f8fafc; }
+
+  #ov-callout {
+    top: 48px; right: 58px;
+    display: flex; align-items: center;
+    background: rgba(15, 23, 42, 0.93);
+    border: 3.5px solid #fbbf24;
+    border-radius: 20px;
+    box-shadow: 6px 6px 0px rgba(217, 119, 6, 0.52), 0 14px 34px rgba(0,0,0,0.48);
+    padding: 13px 26px;
+    font-family: 'Consolas', 'Courier New', monospace;
+    font-size: 27px; font-weight: 900; letter-spacing: 1.2px;
+    color: #fde68a;
+  }
+  #ov-callout.red    { background: rgba(127, 29, 29, 0.94); border-color: #f87171; color: #ffffff; }
+  #ov-callout.green  { background: rgba(6, 78, 59, 0.94); border-color: #34d399; color: #d1fae5; }
+  #ov-callout.blue   { background: rgba(12, 74, 110, 0.94); border-color: #38bdf8; color: #e0f2fe; }
+  #ov-callout.orange { background: rgba(124, 45, 18, 0.94); border-color: #fb923c; color: #ffedd5; }
+
+  #ov-lt {
+    left: 60px; bottom: 243px;
+    display: flex; align-items: center; gap: 18px;
+    background: rgba(15, 23, 42, 0.93);
+    border: 3.5px solid #38bdf8;
+    border-radius: 20px;
+    box-shadow: 7px 7px 0px rgba(2,132,199,0.48), 0 18px 40px rgba(0,0,0,0.52);
+    padding: 15px 30px 15px 20px;
+  }
+  .lt-bar { width: 8px; height: 64px; border-radius: 99px; background: linear-gradient(180deg, #38bdf8, #fbbf24); }
+  .lt-name { font-size: 36px; font-weight: 900; color: #f8fafc; line-height: 1.05; }
+  .lt-sub { font-family: 'Consolas', monospace; font-size: 19px; font-weight: 700; color: #7dd3fc; margin-top: 4px; }
+
+  #sub-wrap {
+    left: 0; right: 0; bottom: 58px;
+    display: flex; justify-content: center;
+    padding: 0 120px;
+  }
+  #sub-dialog {
+    --spk-color: #38bdf8;
+    --spk-shadow: rgba(2, 132, 199, 0.58);
+    display: flex; align-items: center; gap: 24px;
+    min-width: 540px; max-width: 1460px;
+    padding: 14px 34px 14px 18px;
+    border-radius: 20px;
+    background: rgba(15, 23, 42, 0.93);
+    border: 4px solid var(--spk-color);
+    box-shadow: 8px 8px 0px var(--spk-shadow), 0 18px 42px rgba(0, 0, 0, 0.62);
+    transform-origin: center center;
+  }
+  #sub-dialog.spk-host     { --spk-color: #38bdf8; --spk-shadow: rgba(2, 132, 199, 0.58); }
+  #sub-dialog.spk-guest    { --spk-color: #fb923c; --spk-shadow: rgba(234, 88, 12, 0.58); }
+  #sub-dialog.spk-expert   { --spk-color: #34d399; --spk-shadow: rgba(5, 150, 105, 0.58); }
+  #sub-dialog.spk-narrator { --spk-color: #fbbf24; --spk-shadow: rgba(217, 119, 6, 0.58); }
+
+  .dlg-avatar-col {
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+    gap: 6px; flex-shrink: 0; width: 102px;
+  }
+  .dlg-avatar-frame {
+    width: 82px; height: 82px; border-radius: 14px;
+    background: radial-gradient(circle at 50% 35%, rgba(30,41,59,0.95), rgba(15,23,42,0.98));
+    border: 2.5px solid var(--spk-color);
+    display: flex; align-items: center; justify-content: center; overflow: hidden;
+  }
+  #sub-avatar { width: 78px; height: 78px; object-fit: contain; image-rendering: pixelated; display: block; }
+  #sub-avatar-fb {
+    display: none; width: 100%; height: 100%; align-items: center; justify-content: center;
+    font-family: 'Consolas', monospace; font-size: 32px; font-weight: 900; color: var(--spk-color);
+  }
+  #sub-spk {
+    width: 100%; text-align: center;
+    background: var(--spk-color); color: #0f172a;
+    font-family: 'Consolas', 'Courier New', monospace;
+    font-weight: 900; font-size: 14px; line-height: 1;
+    letter-spacing: 1px; text-transform: uppercase;
+    padding: 5px 8px; border-radius: 8px; white-space: nowrap;
+  }
+  .dlg-divider {
+    width: 2.5px; align-self: stretch; margin: 4px 0;
+    border-radius: 2px; background: rgba(148, 163, 184, 0.25); flex-shrink: 0;
+  }
+  #sub-txt {
+    font-size: 34px; font-weight: 700; line-height: 1.32;
+    color: #f8fafc; text-align: left;
+    text-shadow: 0 2px 6px rgba(0, 0, 0, 0.65);
+    -webkit-text-stroke: 0;
+  }
+  #sub-txt .hl-kw { color: var(--spk-color); font-weight: 900; }
+
+  #layer-elements { display: flex; align-items: center; justify-content: center; }
+  .custom-el { position: absolute; left: 50%; top: 50%; transform-origin: center center; pointer-events: none; }
+  .custom-el-text { font-weight: 900; color: #f8fafc; text-shadow: 0 4px 14px rgba(0,0,0,0.75); padding: 8px 16px; white-space: nowrap; }
+  .custom-el-badge {
+    font-family: 'Consolas', monospace; font-weight: 900; letter-spacing: 1px;
+    padding: 10px 22px; border-radius: 14px;
+    border: 3px solid #38bdf8; box-shadow: 6px 6px 0px rgba(2,132,199,0.45), 0 12px 28px rgba(0,0,0,0.55);
+    white-space: nowrap;
+  }
+  .custom-el-img { max-width: 720px; max-height: 480px; object-fit: contain; border-radius: 14px; box-shadow: 0 16px 36px rgba(0,0,0,0.55); }
+</style>
+</head>
+<body>
+<div id="stage">
+  <div id="layer-overlays" class="track-layer">
+    <div id="ov-badge" class="ov-item">
+      <div id="rec-dot" class="rec-dot"></div>
+      <span id="badge-kicker" class="badge-kicker"></span>
+      <span class="badge-sep"></span>
+      <span id="badge-sub" class="badge-sub"></span>
+    </div>
+    <div id="ov-callout" class="ov-item"></div>
+    <div id="ov-lt" class="ov-item">
+      <div class="lt-bar"></div>
+      <div>
+        <div class="lt-name" id="lt-name"></div>
+        <div class="lt-sub" id="lt-sub"></div>
+      </div>
+    </div>
+  </div>
+
+  <div id="layer-subs" class="track-layer">
+    <div id="sub-wrap" class="ov-item">
+      <div id="sub-dialog" class="spk-host">
+        <div class="dlg-avatar-col">
+          <div class="dlg-avatar-frame">
+            <img id="sub-avatar" alt="Avatar" />
+            <div id="sub-avatar-fb">H</div>
+          </div>
+          <div id="sub-spk">HOST</div>
+        </div>
+        <div class="dlg-divider"></div>
+        <div id="sub-txt"></div>
+      </div>
+    </div>
+  </div>
+
+  <div id="layer-elements" class="track-layer"></div>
+</div>
+
+<script>
+function makeAvatarSvg(color, letter) {
+  var svg = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16" shape-rendering="crispEdges">'
+    + '<rect width="16" height="16" fill="#0f172a"/>'
+    + '<rect x="5" y="2" width="6" height="5" fill="' + color + '"/>'
+    + '<rect x="6" y="4" width="1" height="1" fill="#0f172a"/>'
+    + '<rect x="9" y="4" width="1" height="1" fill="#0f172a"/>'
+    + '<rect x="4" y="8" width="8" height="6" fill="' + color + '" opacity="0.9"/>'
+    + '<text x="8" y="13" text-anchor="middle" font-family="monospace" font-size="4.5" font-weight="bold" fill="#0f172a">' + letter + '</text>'
+    + '</svg>';
+  return 'data:image/svg+xml;utf8,' + encodeURIComponent(svg);
+}
+
+const DEFAULT_AVATARS = {
+  host: makeAvatarSvg('#38bdf8', 'H'),
+  guest: makeAvatarSvg('#fb923c', 'G'),
+  expert: makeAvatarSvg('#34d399', 'E'),
+  narrator: makeAvatarSvg('#fbbf24', 'N'),
+};
+
+function escHtml(s) {
+  return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+}
+function fmtSub(txt, state) {
+  var kws = (state && Array.isArray(state.highlightKeywords) && state.highlightKeywords.length)
+    ? state.highlightKeywords
+    : ['demo', 'studio', 'timeline', 'preview', 'layer', 'proxy', 'render', 'keyframe'];
+  var escaped = kws.map(function(w) { return String(w).replace(/[.*+?^${}()|[\]\\]/g, '\\$&'); });
+  var rx = new RegExp('(\\b(?:' + escaped.join('|') + ')\\b)', 'gi');
+  return escHtml(txt).replace(rx, '<span class="hl-kw">$1</span>');
+}
+
+function buildTransformCSS(tr, extra) {
+  var t = tr || {};
+  var p = Number(t.perspective !== undefined ? t.perspective : 900);
+  var x = Number(t.x || 0), y = Number(t.y || 0), z = Number(t.z || 0);
+  var rx = Number(t.rotX || 0), ry = Number(t.rotY || 0), rz = Number(t.rotZ || 0);
+  var sc = Number(t.scale !== undefined ? t.scale : 1);
+  return 'perspective(' + p + 'px) translate3d(' + x + 'px, ' + y + 'px, ' + z + 'px) rotateX(' + rx + 'deg) rotateY(' + ry + 'deg) rotateZ(' + rz + 'deg) scale(' + sc + ')' + (extra ? ' ' + extra : '');
+}
+
+function motionCSS(motion, localT) {
+  var m = motion || 'none';
+  if (m === 'pop_bounce') {
+    var p = Math.min(1, Math.max(0, localT / 0.3));
+    var c = 1.70158;
+    var s = 0.78 + 0.22 * (1 + (c + 1) * Math.pow(p - 1, 3) + c * Math.pow(p - 1, 2));
+    return 'scale(' + s.toFixed(3) + ')';
+  }
+  if (m === 'slide_up') {
+    var p2 = Math.min(1, Math.max(0, localT / 0.35));
+    var dy = (1 - Math.pow(1 - p2, 3)) * 42;
+    return 'translateY(' + (42 - dy).toFixed(1) + 'px)';
+  }
+  if (m === 'subtle_float') {
+    return 'translateY(' + (Math.sin(localT * 2.4) * 8).toFixed(1) + 'px)';
+  }
+  return '';
+}
+
+const avImg = document.getElementById('sub-avatar');
+const avFb = document.getElementById('sub-avatar-fb');
+avImg.addEventListener('error', function() { avImg.style.display = 'none'; avFb.style.display = 'flex'; });
+avImg.addEventListener('load', function() { avImg.style.display = 'block'; avFb.style.display = 'none'; });
+
+const clamp = function(v, a, b) { return Math.min(b, Math.max(a, v)); };
+const seg = function(t, s, d) { return clamp((t - s) / d, 0, 1); };
+const back = function(x) { var c = 1.70158; return 1 + (c + 1) * Math.pow(x - 1, 3) + c * Math.pow(x - 1, 2); };
+
+function applyTrackOrder(state) {
+  var tracks = (state && state.tracks) || [];
+  var total = tracks.length || 10;
+  var mapEl = {
+    v2_overlays: document.getElementById('layer-overlays'),
+    v3_subs: document.getElementById('layer-subs'),
+    v4_elements: document.getElementById('layer-elements'),
+  };
+  tracks.forEach(function(tr, idx) {
+    var el = mapEl[tr.id];
+    if (el) {
+      el.style.zIndex = String((total - idx) * 10);
+      el.style.display = tr.visible === false ? 'none' : '';
+    }
+  });
+}
+
+function renderCustomElements(state, clipTag, absTime) {
+  var container = document.getElementById('layer-elements');
+  var els = ((state && state.elements) || []).filter(function(el) {
+    if (el.visible === false) return false;
+    if (el.clipTag && el.clipTag !== '*' && el.clipTag !== clipTag) return false;
+    if (absTime < (el.start !== undefined ? el.start : 0) || absTime > (el.end !== undefined ? el.end : 999999)) return false;
+    return true;
+  });
+  container.innerHTML = els.map(function(el) {
+    var tr = el.transform || {};
+    var extra = motionCSS(el.motionTemplate, absTime - (el.start || 0));
+    var op = tr.opacity !== undefined ? tr.opacity : 1;
+    var css = 'transform: translate(-50%, -50%) ' + buildTransformCSS(tr, extra) + '; opacity: ' + op + ';';
+    if (el.type === 'image' && el.src) {
+      return '<img class="custom-el custom-el-img" src="' + escHtml(el.src) + '" alt="' + escHtml(el.name || 'image') + '" style="' + css + '" />';
+    }
+    if (el.type === 'badge') {
+      return '<div class="custom-el custom-el-badge" style="' + css + ' color:' + escHtml(el.color || '#38bdf8') + '; border-color:' + escHtml(el.color || '#38bdf8') + '; background:' + escHtml(el.bg || 'rgba(15,23,42,0.9)') + '; font-size:' + Number(el.fontSize || 22) + 'px;">' + escHtml(el.text || el.name || '') + '</div>';
+    }
+    return '<div class="custom-el custom-el-text" style="' + css + ' color:' + escHtml(el.color || '#f8fafc') + '; font-size:' + Number(el.fontSize || 40) + 'px;">' + escHtml(el.text || el.name || '') + '</div>';
+  }).join('');
+}
+
+function resolveAvatar(key, state) {
+  var cap = key.charAt(0).toUpperCase() + key.slice(1);
+  if (window.__AVATARS__ && window.__AVATARS__[key]) return window.__AVATARS__[key];
+  var fromState = state && state.speakers && state.speakers[cap] && state.speakers[cap].avatar;
+  if (fromState) return fromState;
+  return DEFAULT_AVATARS[key] || DEFAULT_AVATARS.host;
+}
+
+window.renderOverlay = function(t, cfg) {
+  ['ov-badge', 'ov-callout', 'ov-lt', 'sub-wrap'].forEach(function(id) {
+    document.getElementById(id).style.opacity = '0';
+  });
+  var state = window.__STATE__ || {};
+  var ovCfg = (state.layers && state.layers.overlays) || {};
+  var subCfg = (state.layers && state.layers.subtitleBar) || {};
+
+  if (cfg.badge && t < (cfg.badgeDur || 4.8)) {
+    var p = seg(t, 0.05, 0.30);
+    var out = cfg.badgePersist ? 1 : (1 - seg(t, (cfg.badgeDur || 4.8) - 0.35, 0.35));
+    var el = document.getElementById('ov-badge');
+    document.getElementById('badge-kicker').textContent = cfg.badge[0];
+    document.getElementById('badge-sub').textContent = cfg.badge[1] || '';
+    document.getElementById('rec-dot').style.opacity = (Math.floor(t * 2) % 2 === 0) ? '1' : '0.35';
+    var bo = ovCfg.badgeOffset || [0, 0];
+    el.style.opacity = String(clamp(p * 2, 0, 1) * out);
+    el.style.transform = 'translate(' + (bo[0] + (1 - clamp(back(p), 0, 1.1)) * -40) + 'px, ' + bo[1] + 'px)';
+  }
+  if (cfg.callout && t >= cfg.callout.start && t <= cfg.callout.end) {
+    var lt = t - cfg.callout.start;
+    var dur = Math.max(0.2, cfg.callout.end - cfg.callout.start);
+    var p2 = seg(lt, 0, 0.28);
+    var out2 = 1 - seg(lt, dur - 0.28, 0.28);
+    var el2 = document.getElementById('ov-callout');
+    var co = ovCfg.calloutOffset || [0, 0];
+    el2.className = 'ov-item ' + (cfg.callout.color || '');
+    el2.textContent = cfg.callout.text;
+    el2.style.opacity = String(clamp(p2 * 2.5, 0, 1) * out2);
+    el2.style.transform = 'translate(' + co[0] + 'px, ' + co[1] + 'px) scale(' + (0.78 + 0.22 * clamp(back(p2), 0, 1.12)) + ') rotate(' + (cfg.callout.rot || 0) + 'deg)';
+  }
+  if (cfg.lowerThird && t >= cfg.lowerThird.start && t <= cfg.lowerThird.end) {
+    var lt3 = t - cfg.lowerThird.start;
+    var dur3 = Math.max(0.2, cfg.lowerThird.end - cfg.lowerThird.start);
+    var p3 = seg(lt3, 0, 0.36);
+    var out3 = 1 - seg(lt3, dur3 - 0.36, 0.36);
+    var el3 = document.getElementById('ov-lt');
+    var lo = ovCfg.ltOffset || [0, 0];
+    document.getElementById('lt-name').textContent = cfg.lowerThird.name;
+    document.getElementById('lt-sub').textContent = cfg.lowerThird.sub || '';
+    el3.style.opacity = String(clamp(p3 * 2, 0, 1) * out3);
+    el3.style.transform = 'translate(' + (lo[0] + (1 - clamp(back(p3), 0, 1.08)) * -48) + 'px, ' + lo[1] + 'px)';
+  }
+  if (cfg.subs) {
+    var active = cfg.subs.find(function(s) { return t >= s[0] && t <= s[1]; });
+    if (active) {
+      var s0 = active[0], s1 = active[1], spk = active[2], txt = active[3];
+      var key = String(spk || 'host').trim().toLowerCase();
+      var norm = ['host', 'guest', 'expert', 'narrator'].includes(key) ? key : 'host';
+      var lts = t - s0;
+      var ps = seg(lts, 0, 0.16);
+      var outs = 1 - seg(t, s1 - 0.10, 0.10);
+      var sw = document.getElementById('sub-wrap');
+      var dlg = document.getElementById('sub-dialog');
+      dlg.className = 'spk-' + norm;
+      document.getElementById('sub-spk').textContent = norm.toUpperCase();
+      document.getElementById('sub-txt').innerHTML = fmtSub(txt, state);
+      avFb.textContent = norm[0].toUpperCase();
+      var avSrc = (cfg.avatars && cfg.avatars[norm]) || resolveAvatar(norm, state);
+      if (avImg.getAttribute('data-src') !== avSrc) {
+        avImg.setAttribute('data-src', avSrc);
+        avImg.src = avSrc;
+      }
+      var tr = subCfg.transform || {};
+      var subTr = Object.assign({}, tr, { x: (subCfg.offsetX || 0) + (tr.x || 0), y: (subCfg.offsetY || 0) + (tr.y || 0) });
+      var op = tr.opacity !== undefined ? tr.opacity : 1;
+      sw.style.opacity = String(clamp(ps * 3, 0, 1) * outs * op);
+      dlg.style.transform = buildTransformCSS(subTr, motionCSS(subCfg.motion, lts));
+    }
+  }
+};
+
+window.setTime = function(absTime) {
+  var state = window.__STATE__;
+  if (!state || !Array.isArray(state.clips)) return;
+  applyTrackOrder(state);
+  var clip = state.clips.find(function(c) { return absTime >= c.timelineStart && absTime < c.timelineEnd; }) || state.clips[state.clips.length - 1];
+  if (!clip) return;
+  var localT = Math.max(0, absTime - clip.timelineStart);
+  window.renderOverlay(localT, {
+    badge: clip.badge,
+    badgePersist: !!(clip.badge && clip.badge[0] === 'INTRO'),
+    callout: clip.callout,
+    lowerThird: clip.lt,
+    subs: clip.subs || [],
+    avatars: window.__AVATARS__ || null,
+  });
+  renderCustomElements(state, clip.tag, absTime);
+};
+</script>
+</body>
+</html>

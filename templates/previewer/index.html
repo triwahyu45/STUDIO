@@ -1,0 +1,923 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Offline NLE Studio — Project Previewer</title>
+<link rel="stylesheet" href="previewer.css">
+</head>
+<body>
+<div class="app">
+  <!-- TOP BAR -->
+  <header class="topbar">
+    <div class="brand">
+      <div class="brand-badge">ST</div>
+      <div class="brand-title">Project Studio</div>
+      <span class="clip-pill" id="active-clip-badge">Loading...</span>
+      <span class="mode-pill" id="mode-pill">Offline</span>
+      <span class="proxy-pill" id="proxy-pill" title="Using 720p H.264 preview proxy">PROXY</span>
+      <span class="dirty-dot" id="dirty-dot" title="Unsaved changes"></span>
+    </div>
+    <div class="top-actions">
+      <button class="btn" id="btn-undo" disabled>↶ Undo</button>
+      <button class="btn" id="btn-redo" disabled>↷ Redo</button>
+      <div class="sep-v"></div>
+      <button class="btn" id="btn-safe">⊞ Safe</button>
+      <button class="btn active" id="btn-overlays">◉ Overlays</button>
+      <button class="btn" id="btn-import" title="Import project-state.json">⇪ Import</button>
+      <input type="file" id="inp-import-json" accept="application/json,.json" style="display:none;">
+      <button class="btn danger" id="btn-reset-draft" title="Clear localStorage draft">↺ Reset Draft</button>
+      <button class="btn primary" id="btn-save" title="Save localStorage + download project-state.json">💾 Save State</button>
+    </div>
+  </header>
+
+  <!-- MIDDLE 3-PANE WORKSPACE -->
+  <main class="workspace">
+    <!-- LEFT: EFFECTS, TEMPLATES & 3D TRANSFORM -->
+    <section class="pane">
+      <div class="tabs">
+        <div class="tab active" data-ltab="fx">Effects &amp; FX</div>
+        <div class="tab" data-ltab="t3d">3D Transform</div>
+      </div>
+      <div class="pane-body">
+        <!-- LEFT TAB: EFFECTS & PRESETS -->
+        <div class="tab-pane active" id="ltab-fx">
+          <div class="grp-lbl"><span>One-Click Color Presets</span></div>
+          <div class="preset-grid" id="fx-preset-grid"></div>
+
+          <div class="slider-row">
+            <div class="slider-top"><span>Brightness</span><span class="slider-val" id="val-brightness">0%</span></div>
+            <input type="range" id="sl-brightness" min="-40" max="40" value="0">
+          </div>
+          <div class="slider-row">
+            <div class="slider-top"><span>Contrast</span><span class="slider-val" id="val-contrast">100%</span></div>
+            <input type="range" id="sl-contrast" min="50" max="170" value="100">
+          </div>
+          <div class="slider-row">
+            <div class="slider-top"><span>Saturation</span><span class="slider-val" id="val-saturation">100%</span></div>
+            <input type="range" id="sl-saturation" min="0" max="200" value="100">
+          </div>
+          <div class="slider-row">
+            <div class="slider-top"><span>Warmth / Temp</span><span class="slider-val" id="val-warmth">0</span></div>
+            <input type="range" id="sl-warmth" min="-50" max="50" value="0">
+          </div>
+          <div class="slider-row">
+            <div class="slider-top"><span>Vignette</span><span class="slider-val" id="val-vignette">0%</span></div>
+            <input type="range" id="sl-vignette" min="0" max="75" value="0">
+          </div>
+
+          <div class="toggle-card">
+            <div>
+              <div style="font-weight:700;font-size:11px;">Stabilizer (vidstab)</div>
+              <div style="font-size:9.5px;color:var(--text-mute);">Flag for render_final.py</div>
+            </div>
+            <label class="switch"><input type="checkbox" id="chk-stab"><span class="sw-track"></span></label>
+          </div>
+
+          <div class="toggle-card">
+            <div>
+              <div style="font-weight:700;font-size:11px;">Use Preview Proxies</div>
+              <div style="font-size:9.5px;color:var(--text-mute);">Smooth HEVC &amp; large seeks</div>
+            </div>
+            <label class="switch"><input type="checkbox" id="chk-proxy" checked><span class="sw-track"></span></label>
+          </div>
+
+          <div class="grid-2" style="margin-top:6px;">
+            <button class="btn" id="btn-fx-reset" style="justify-content:center;">Reset</button>
+            <button class="btn warn" id="btn-fx-copy-scene" style="justify-content:center;">Copy Scene</button>
+          </div>
+          <div class="meta-box" id="clip-meta-box">-</div>
+        </div>
+
+        <!-- LEFT TAB: 3D SPACE TRANSFORM & TEMPLATES -->
+        <div class="tab-pane" id="ltab-t3d">
+          <div class="grp">
+            <div class="grp-lbl"><span>Target Layer / Element</span></div>
+            <select id="t3d-target">
+              <option value="video">Video Stage (V1)</option>
+              <option value="subtitleBar">Dialog / Subtitle Bar (V3)</option>
+            </select>
+          </div>
+          <div class="grp">
+            <div class="grp-lbl"><span>Motion / 3D Template</span></div>
+            <select id="t3d-template"></select>
+          </div>
+
+          <div class="grid-3" style="margin-bottom:8px;">
+            <div><div class="grp-lbl">Pos X</div><input type="number" id="t3d-x" step="5"></div>
+            <div><div class="grp-lbl">Pos Y</div><input type="number" id="t3d-y" step="5"></div>
+            <div><div class="grp-lbl">Pos Z</div><input type="number" id="t3d-z" step="10"></div>
+          </div>
+          <div class="slider-row">
+            <div class="slider-top"><span>Rotate X</span><span class="slider-val" id="val-rotX">0°</span></div>
+            <input type="range" id="t3d-rotX" min="-60" max="60" value="0">
+          </div>
+          <div class="slider-row">
+            <div class="slider-top"><span>Rotate Y</span><span class="slider-val" id="val-rotY">0°</span></div>
+            <input type="range" id="t3d-rotY" min="-60" max="60" value="0">
+          </div>
+          <div class="slider-row">
+            <div class="slider-top"><span>Rotate Z</span><span class="slider-val" id="val-rotZ">0°</span></div>
+            <input type="range" id="t3d-rotZ" min="-180" max="180" value="0">
+          </div>
+          <div class="slider-row">
+            <div class="slider-top"><span>Scale</span><span class="slider-val" id="val-scale">1.00</span></div>
+            <input type="range" id="t3d-scale" min="0.2" max="2.2" step="0.02" value="1">
+          </div>
+          <div class="slider-row">
+            <div class="slider-top"><span>Perspective</span><span class="slider-val" id="val-perspective">900px</span></div>
+            <input type="range" id="t3d-perspective" min="250" max="2000" step="10" value="900">
+          </div>
+          <div class="slider-row">
+            <div class="slider-top"><span>Opacity</span><span class="slider-val" id="val-opacity">100%</span></div>
+            <input type="range" id="t3d-opacity" min="0" max="1" step="0.02" value="1">
+          </div>
+          <button class="btn" id="btn-t3d-reset" style="width:100%;justify-content:center;margin-top:4px;">Reset 3D Transform</button>
+          <div style="font-size:10px;color:var(--text-mute);margin-top:8px;line-height:1.4;">
+            Tip: Drag dialog bar, badges, or custom elements directly on the monitor to update X/Y!
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- CENTER: PROGRAM MONITOR -->
+    <section class="monitor-pane">
+      <div class="pane-hdr">
+        <span>Program Monitor &bull; 16:9</span>
+        <span style="font-family:var(--font-mono);color:var(--text-dim);">1920x1080 &bull; 30fps</span>
+      </div>
+      <div class="err-banner" id="err-banner">
+        <span id="err-banner-txt">Media warning</span>
+        <button class="btn sm" id="btn-err-dismiss">×</button>
+      </div>
+      <div class="monitor-stage-wrap">
+        <div class="monitor-16x9" id="monitor-box">
+          <!-- V1 VIDEO LAYER -->
+          <div class="stage-layer" id="layer-video">
+            <video id="prog-video" playsinline preload="auto"></video>
+            <canvas id="demo-canvas" width="1280" height="720" style="width:100%;height:100%;display:none;"></canvas>
+            <div id="vignette-layer"></div>
+          </div>
+
+          <!-- V2 OVERLAYS LAYER -->
+          <div class="stage-layer" id="layer-overlays">
+            <div class="ov-badge draggable" id="ov-badge" data-drag="badge" title="Drag to reposition">
+              <div class="ov-rec-dot" id="ov-rec-dot"></div>
+              <span class="ov-badge-k" id="ov-badge-k"></span>
+              <span class="ov-badge-sep"></span>
+              <span class="ov-badge-s" id="ov-badge-s"></span>
+            </div>
+            <div class="ov-callout draggable" id="ov-callout" data-drag="callout" title="Drag to reposition"></div>
+            <div class="ov-lt draggable" id="ov-lt" data-drag="lt" title="Drag to reposition">
+              <div class="ov-lt-bar"></div>
+              <div>
+                <div class="ov-lt-name" id="ov-lt-name"></div>
+                <div class="ov-lt-sub" id="ov-lt-sub"></div>
+              </div>
+            </div>
+
+          </div>
+
+          <!-- V3 POJOK INFO DIALOG BAR -->
+          <div class="stage-layer" id="layer-subs">
+            <div id="ov-sub-wrap">
+              <div id="sub-dialog" class="spk-host draggable" data-drag="subtitleBar" title="Drag to reposition dialog bar">
+                <div class="dlg-avatar-col">
+                  <div class="dlg-avatar-frame">
+                    <img id="sub-avatar" alt="Avatar">
+                    <div id="sub-avatar-fb">H</div>
+                  </div>
+                  <div id="sub-spk">HOST</div>
+                </div>
+                <div class="dlg-divider"></div>
+                <div id="sub-txt"></div>
+              </div>
+            </div>
+          </div>
+
+          <!-- V4 CUSTOM ELEMENTS -->
+          <div class="stage-layer" id="layer-elements"></div>
+
+          <div id="safe-margins">
+            <div class="safe-action"></div>
+            <div class="safe-title"></div>
+            <div class="safe-cross-h"></div>
+            <div class="safe-cross-v"></div>
+          </div>
+          <div id="hud-tc">00:00:00:00</div>
+        </div>
+      </div>
+
+      <div class="transport">
+        <div>
+          <span class="tc-readout" id="tc-seq">00:00:00:00</span>
+          <span class="tc-clip" id="tc-clip">0.00s / 0.00s</span>
+        </div>
+        <div class="transport-mid">
+          <button class="t-btn" id="btn-prev" title="Previous clip">|◀</button>
+          <button class="t-btn" id="btn-step-back" title="Step back (←)">‹</button>
+          <button class="t-btn play" id="btn-play" title="Play / Pause (Space)">▶</button>
+          <button class="t-btn" id="btn-step-fwd" title="Step forward (→)">›</button>
+          <button class="t-btn" id="btn-next" title="Next clip">▶|</button>
+        </div>
+        <div style="display:flex;align-items:center;gap:6px;">
+          <button class="btn sm" id="btn-loop-clip" title="Loop single clip (off by default so Play crosses cuts)">Loop</button>
+          <button class="btn sm" id="btn-fullscreen" title="Fullscreen monitor">⛶</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- RIGHT: SUBS / ELEMENTS & MEDIA / AUDIO MIXER / CALLOUT -->
+    <aside class="pane">
+      <div class="tabs">
+        <div class="tab active" data-rtab="subs">Subs (<span id="sub-count">0</span>)</div>
+        <div class="tab" data-rtab="elements">Elements</div>
+        <div class="tab" data-rtab="mixer">Audio</div>
+        <div class="tab" data-rtab="trim">Trim</div>
+      </div>
+      <div class="pane-body">
+        <!-- SUBS -->
+        <div class="tab-pane active" id="rtab-subs">
+          <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:7px;">
+            <span style="font-size:10.5px;color:var(--text-dim);">Dialog Subtitle Bar</span>
+            <button class="btn sm primary" id="btn-add-sub">+ Add Line</button>
+          </div>
+          <div id="sub-editor-list"></div>
+        </div>
+
+        <!-- CUSTOM ELEMENTS & OFFLINE MEDIA REPLACE -->
+        <div class="tab-pane" id="rtab-elements">
+          <div class="grid-3" style="margin-bottom:8px;">
+            <button class="btn sm primary" id="btn-add-el-text" style="justify-content:center;">+ Text</button>
+            <button class="btn sm primary" id="btn-add-el-badge" style="justify-content:center;">+ Badge</button>
+            <button class="btn sm primary" id="btn-add-el-img" style="justify-content:center;">+ Image</button>
+          </div>
+          <div id="el-list"></div>
+          <div id="el-inspector" style="display:none;margin-top:8px;padding-top:8px;border-top:1px solid var(--border);">
+            <div class="grp-lbl"><span>Selected Element</span><button class="btn sm danger" id="btn-el-del">Delete</button></div>
+            <div class="grp"><div class="grp-lbl">Label</div><input type="text" id="el-name"></div>
+            <div class="grp" id="el-text-grp"><div class="grp-lbl">Text</div><input type="text" id="el-text"></div>
+            <div class="grp" id="el-src-grp">
+              <div class="grp-lbl">Asset Path / Offline Replace</div>
+              <input type="text" id="el-src" placeholder="Relative path for render_final.py" style="margin-bottom:4px;">
+              <input type="file" id="el-file-replace" accept="image/*,video/*,audio/*">
+            </div>
+            <div class="grid-2" style="margin-bottom:6px;">
+              <div><div class="grp-lbl">Clip Tag (* = all)</div><input type="text" id="el-clip"></div>
+              <div><div class="grp-lbl">Font Size</div><input type="number" id="el-size" min="10" max="120"></div>
+            </div>
+            <div class="grid-2" style="margin-bottom:6px;">
+              <div><div class="grp-lbl">Start (s)</div><input type="number" step="0.1" id="el-start"></div>
+              <div><div class="grp-lbl">End (s)</div><input type="number" step="0.1" id="el-end"></div>
+            </div>
+            <div class="grid-2">
+              <div><div class="grp-lbl">Color</div><input type="text" id="el-color" placeholder="#38bdf8"></div>
+              <div><div class="grp-lbl">Motion</div><select id="el-motion"></select></div>
+            </div>
+          </div>
+
+          <div style="margin-top:10px;padding-top:8px;border-top:1px solid var(--border);">
+            <div class="grp-lbl"><span>Replace Active Clip Media (Offline)</span></div>
+            <input type="file" id="clip-media-replace" accept="video/*,audio/*,image/*">
+            <div style="font-size:9.5px;color:var(--text-mute);margin-top:4px;">Creates instant offline ObjectURL preview while preserving clip path.</div>
+          </div>
+        </div>
+
+        <!-- AUDIO MIXER -->
+        <div class="tab-pane" id="rtab-mixer">
+          <div class="mixer-strip">
+            <div class="strip-top">
+              <div class="strip-name"><span class="ch-dot" style="background:var(--green)"></span>A1 Dialog / VO</div>
+              <div class="ms-btns">
+                <button class="ms-btn" data-ch="a1" data-act="mute">M</button>
+                <button class="ms-btn" data-ch="a1" data-act="solo">S</button>
+              </div>
+            </div>
+            <div style="display:flex;align-items:center;gap:6px;">
+              <input type="range" id="vol-a1" min="0" max="150" value="100">
+              <span class="slider-val" id="val-vol-a1" style="min-width:34px;text-align:right;">100%</span>
+            </div>
+          </div>
+          <div class="mixer-strip">
+            <div class="strip-top">
+              <div class="strip-name"><span class="ch-dot" style="background:var(--orange)"></span>A2 BGM</div>
+              <div class="ms-btns">
+                <button class="ms-btn" data-ch="a2" data-act="mute">M</button>
+                <button class="ms-btn" data-ch="a2" data-act="solo">S</button>
+              </div>
+            </div>
+            <div style="display:flex;align-items:center;gap:6px;margin-bottom:6px;">
+              <input type="range" id="vol-a2" min="0" max="100" value="24">
+              <span class="slider-val" id="val-vol-a2" style="min-width:34px;text-align:right;">24%</span>
+            </div>
+            <div class="grp-lbl"><span>Clip BGM</span><button class="btn sm" id="btn-bgm-preview">♪ Preview</button></div>
+            <select id="bgm-select"></select>
+          </div>
+          <div class="mixer-strip">
+            <div class="strip-top">
+              <div class="strip-name"><span class="ch-dot" style="background:var(--amber)"></span>A3 SFX Bank</div>
+              <div class="ms-btns">
+                <button class="ms-btn" data-ch="a3" data-act="mute">M</button>
+                <button class="ms-btn" data-ch="a3" data-act="solo">S</button>
+              </div>
+            </div>
+            <div style="display:flex;align-items:center;gap:6px;margin-bottom:6px;">
+              <input type="range" id="vol-a3" min="0" max="150" value="85">
+              <span class="slider-val" id="val-vol-a3" style="min-width:34px;text-align:right;">85%</span>
+            </div>
+            <div class="sfx-grid" id="sfx-grid"></div>
+          </div>
+        </div>
+
+        <!-- TRIM & CALLOUT -->
+        <div class="tab-pane" id="rtab-trim">
+          <div class="grp">
+            <div class="grp-lbl">Clip In / Duration (s)</div>
+            <div class="grid-2">
+              <input type="number" step="0.1" id="ed-ss">
+              <input type="number" step="0.1" min="0.5" id="ed-dur">
+            </div>
+          </div>
+          <div class="grp">
+            <div class="grp-lbl"><span>Badge</span><button class="btn sm" id="btn-clear-badge">Clear</button></div>
+            <div class="grid-2">
+              <input type="text" id="ed-badge-k" placeholder="Kicker">
+              <input type="text" id="ed-badge-s" placeholder="Sub label">
+            </div>
+          </div>
+          <div class="grp">
+            <div class="grp-lbl"><span>Callout Stamp</span><button class="btn sm" id="btn-clear-callout">Clear</button></div>
+            <input type="text" id="ed-callout-text" placeholder="Callout text" style="margin-bottom:4px;">
+            <div class="grid-3" style="margin-bottom:4px;">
+              <input type="number" step="0.1" id="ed-callout-s" placeholder="Start">
+              <input type="number" step="0.1" id="ed-callout-e" placeholder="End">
+              <input type="number" step="1" id="ed-callout-rot" placeholder="Rot">
+            </div>
+            <select id="ed-callout-color">
+              <option value="blue">Blue</option><option value="orange">Orange</option>
+              <option value="green">Green</option><option value="red">Red</option>
+            </select>
+          </div>
+          <div class="grp">
+            <div class="grp-lbl"><span>Lower-Third</span><button class="btn sm" id="btn-clear-lt">Clear</button></div>
+            <input type="text" id="ed-lt-name" placeholder="Name" style="margin-bottom:4px;">
+            <input type="text" id="ed-lt-sub" placeholder="Role" style="margin-bottom:4px;">
+            <div class="grid-2">
+              <input type="number" step="0.1" id="ed-lt-s" placeholder="Start">
+              <input type="number" step="0.1" id="ed-lt-e" placeholder="End">
+            </div>
+          </div>
+          <button class="btn primary" id="btn-apply-trim" style="width:100%;justify-content:center;">Apply Trim &amp; Overlay</button>
+        </div>
+      </div>
+    </aside>
+  </main>
+
+  <!-- BOTTOM MULTI-TRACK TIMELINE (Dynamic tracks[] z-index!) -->
+  <section class="timeline-pane">
+    <div class="tl-toolbar">
+      <div class="tl-stats" id="tl-stats">-</div>
+      <div style="font-size:10px;color:var(--text-mute);">Top track = highest z-index &bull; Use ↑/↓ to reorder layers live &bull; Space Play/Pause &bull; ←/→ Step</div>
+      <div class="tl-zoom">
+        <span style="font-size:9.8px;color:var(--text-dim);">Zoom</span>
+        <input type="range" id="tl-zoom-slider" min="1.2" max="28" step="0.2" value="4.5">
+        <button class="btn sm" id="btn-zoom-fit">Fit</button>
+      </div>
+    </div>
+    <div class="tl-body">
+      <div class="tl-headers" id="tl-headers"></div>
+      <div class="tl-scroll" id="tl-scroll">
+        <div class="tl-canvas" id="tl-canvas">
+          <div class="tl-ruler" id="tl-ruler"></div>
+          <div id="tl-tracks-container"></div>
+          <div id="playhead" style="left:0px;"></div>
+        </div>
+      </div>
+    </div>
+  </section>
+</div>
+
+<video id="preload-video" preload="metadata" muted style="display:none;"></video>
+<audio id="bgm-audio" preload="none" loop></audio>
+<div id="toast"></div>
+<script id="embedded-project-state" type="application/json">
+{
+  "schemaVersion": "5.0",
+  "title": "Offline NLE Studio — Demo Project",
+  "canvas": {
+    "w": 1920,
+    "h": 1080,
+    "fps": 30
+  },
+  "totalDuration": 8.0,
+  "highlightKeywords": [
+    "demo",
+    "studio",
+    "timeline",
+    "preview",
+    "layer",
+    "proxy",
+    "render",
+    "keyframe"
+  ],
+  "speakers": {
+    "Host": {
+      "color": "#38bdf8",
+      "avatar": "data:image/svg+xml;utf8,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%2016%2016%22%20shape-rendering%3D%22crispEdges%22%3E%3Crect%20width%3D%2216%22%20height%3D%2216%22%20fill%3D%22%230f172a%22/%3E%3Crect%20x%3D%225%22%20y%3D%222%22%20width%3D%226%22%20height%3D%225%22%20fill%3D%22%2338bdf8%22/%3E%3Crect%20x%3D%226%22%20y%3D%224%22%20width%3D%221%22%20height%3D%221%22%20fill%3D%22%230f172a%22/%3E%3Crect%20x%3D%229%22%20y%3D%224%22%20width%3D%221%22%20height%3D%221%22%20fill%3D%22%230f172a%22/%3E%3Crect%20x%3D%224%22%20y%3D%228%22%20width%3D%228%22%20height%3D%226%22%20fill%3D%22%2338bdf8%22%20opacity%3D%220.9%22/%3E%3Ctext%20x%3D%228%22%20y%3D%2213%22%20text-anchor%3D%22middle%22%20font-family%3D%22monospace%22%20font-size%3D%224.5%22%20font-weight%3D%22bold%22%20fill%3D%22%230f172a%22%3EH%3C/text%3E%3C/svg%3E",
+      "role": "Host"
+    },
+    "Guest": {
+      "color": "#fb923c",
+      "avatar": "data:image/svg+xml;utf8,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%2016%2016%22%20shape-rendering%3D%22crispEdges%22%3E%3Crect%20width%3D%2216%22%20height%3D%2216%22%20fill%3D%22%230f172a%22/%3E%3Crect%20x%3D%225%22%20y%3D%222%22%20width%3D%226%22%20height%3D%225%22%20fill%3D%22%23fb923c%22/%3E%3Crect%20x%3D%226%22%20y%3D%224%22%20width%3D%221%22%20height%3D%221%22%20fill%3D%22%230f172a%22/%3E%3Crect%20x%3D%229%22%20y%3D%224%22%20width%3D%221%22%20height%3D%221%22%20fill%3D%22%230f172a%22/%3E%3Crect%20x%3D%224%22%20y%3D%228%22%20width%3D%228%22%20height%3D%226%22%20fill%3D%22%23fb923c%22%20opacity%3D%220.9%22/%3E%3Ctext%20x%3D%228%22%20y%3D%2213%22%20text-anchor%3D%22middle%22%20font-family%3D%22monospace%22%20font-size%3D%224.5%22%20font-weight%3D%22bold%22%20fill%3D%22%230f172a%22%3EG%3C/text%3E%3C/svg%3E",
+      "role": "Guest"
+    },
+    "Expert": {
+      "color": "#34d399",
+      "avatar": "data:image/svg+xml;utf8,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%2016%2016%22%20shape-rendering%3D%22crispEdges%22%3E%3Crect%20width%3D%2216%22%20height%3D%2216%22%20fill%3D%22%230f172a%22/%3E%3Crect%20x%3D%225%22%20y%3D%222%22%20width%3D%226%22%20height%3D%225%22%20fill%3D%22%2334d399%22/%3E%3Crect%20x%3D%226%22%20y%3D%224%22%20width%3D%221%22%20height%3D%221%22%20fill%3D%22%230f172a%22/%3E%3Crect%20x%3D%229%22%20y%3D%224%22%20width%3D%221%22%20height%3D%221%22%20fill%3D%22%230f172a%22/%3E%3Crect%20x%3D%224%22%20y%3D%228%22%20width%3D%228%22%20height%3D%226%22%20fill%3D%22%2334d399%22%20opacity%3D%220.9%22/%3E%3Ctext%20x%3D%228%22%20y%3D%2213%22%20text-anchor%3D%22middle%22%20font-family%3D%22monospace%22%20font-size%3D%224.5%22%20font-weight%3D%22bold%22%20fill%3D%22%230f172a%22%3EE%3C/text%3E%3C/svg%3E",
+      "role": "Specialist"
+    },
+    "Narrator": {
+      "color": "#fbbf24",
+      "avatar": "data:image/svg+xml;utf8,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%2016%2016%22%20shape-rendering%3D%22crispEdges%22%3E%3Crect%20width%3D%2216%22%20height%3D%2216%22%20fill%3D%22%230f172a%22/%3E%3Crect%20x%3D%225%22%20y%3D%222%22%20width%3D%226%22%20height%3D%225%22%20fill%3D%22%23fbbf24%22/%3E%3Crect%20x%3D%226%22%20y%3D%224%22%20width%3D%221%22%20height%3D%221%22%20fill%3D%22%230f172a%22/%3E%3Crect%20x%3D%229%22%20y%3D%224%22%20width%3D%221%22%20height%3D%221%22%20fill%3D%22%230f172a%22/%3E%3Crect%20x%3D%224%22%20y%3D%228%22%20width%3D%228%22%20height%3D%226%22%20fill%3D%22%23fbbf24%22%20opacity%3D%220.9%22/%3E%3Ctext%20x%3D%228%22%20y%3D%2213%22%20text-anchor%3D%22middle%22%20font-family%3D%22monospace%22%20font-size%3D%224.5%22%20font-weight%3D%22bold%22%20fill%3D%22%230f172a%22%3EN%3C/text%3E%3C/svg%3E",
+      "role": "Narrator"
+    }
+  },
+  "tracks": [
+    {
+      "id": "v4_elements",
+      "name": "Custom Elements",
+      "code": "V4",
+      "kind": "video",
+      "color": "#f472b6",
+      "visible": true,
+      "locked": false,
+      "muted": false,
+      "solo": false
+    },
+    {
+      "id": "v3_subs",
+      "name": "Dialog Bar",
+      "code": "V3",
+      "kind": "video",
+      "color": "#38bdf8",
+      "visible": true,
+      "locked": false,
+      "muted": false,
+      "solo": false
+    },
+    {
+      "id": "v2_overlays",
+      "name": "Badges & Callouts",
+      "code": "V2",
+      "kind": "video",
+      "color": "#a78bfa",
+      "visible": true,
+      "locked": false,
+      "muted": false,
+      "solo": false
+    },
+    {
+      "id": "v1_video",
+      "name": "Video Stage",
+      "code": "V1",
+      "kind": "video",
+      "color": "#34d399",
+      "visible": true,
+      "locked": false,
+      "muted": false,
+      "solo": false
+    },
+    {
+      "id": "a1_dialog",
+      "name": "Dialog / VO",
+      "code": "A1",
+      "kind": "audio",
+      "color": "#10b981",
+      "visible": true,
+      "locked": false,
+      "muted": false,
+      "solo": false
+    },
+    {
+      "id": "a2_bgm",
+      "name": "Background Music",
+      "code": "A2",
+      "kind": "audio",
+      "color": "#fb923c",
+      "visible": true,
+      "locked": false,
+      "muted": false,
+      "solo": false
+    },
+    {
+      "id": "a3_sfx",
+      "name": "SFX Cues",
+      "code": "A3",
+      "kind": "audio",
+      "color": "#fbbf24",
+      "visible": true,
+      "locked": false,
+      "muted": false,
+      "solo": false
+    }
+  ],
+  "layers": {
+    "video": {
+      "transform": {
+        "x": 0,
+        "y": 0,
+        "z": 0,
+        "rotX": 0,
+        "rotY": 0,
+        "rotZ": 0,
+        "scale": 1,
+        "perspective": 900,
+        "opacity": 1
+      },
+      "motion": "none"
+    },
+    "subtitleBar": {
+      "transform": {
+        "x": 0,
+        "y": 0,
+        "z": 0,
+        "rotX": 0,
+        "rotY": 0,
+        "rotZ": 0,
+        "scale": 1,
+        "perspective": 900,
+        "opacity": 1
+      },
+      "motion": "none",
+      "offsetX": 0,
+      "offsetY": 0
+    },
+    "overlays": {
+      "badgeOffset": [
+        0,
+        0
+      ],
+      "calloutOffset": [
+        0,
+        0
+      ],
+      "ltOffset": [
+        0,
+        0
+      ]
+    }
+  },
+  "elements": [
+    {
+      "id": "el_demo_badge",
+      "name": "Demo Tag",
+      "type": "badge",
+      "text": "OFFLINE READY",
+      "src": "",
+      "clipTag": "*",
+      "start": 0.0,
+      "end": 8.0,
+      "visible": true,
+      "color": "#f472b6",
+      "bg": "rgba(15,23,42,0.92)",
+      "fontSize": 22,
+      "transform": {
+        "x": 0,
+        "y": -280,
+        "z": 0,
+        "rotX": 0,
+        "rotY": 0,
+        "rotZ": 0,
+        "scale": 1,
+        "perspective": 900,
+        "opacity": 1
+      },
+      "motionTemplate": "subtle_float"
+    }
+  ],
+  "effectsPresets": {
+    "Natural": {
+      "brightness": 0,
+      "contrast": 100,
+      "saturation": 100,
+      "warmth": 0,
+      "vignette": 0
+    },
+    "Clean Vlog": {
+      "brightness": 4,
+      "contrast": 106,
+      "saturation": 108,
+      "warmth": 4,
+      "vignette": 10
+    },
+    "Cinematic Warm": {
+      "brightness": -2,
+      "contrast": 114,
+      "saturation": 112,
+      "warmth": 18,
+      "vignette": 22
+    },
+    "Crisp Tech": {
+      "brightness": 2,
+      "contrast": 116,
+      "saturation": 96,
+      "warmth": -12,
+      "vignette": 14
+    },
+    "Teal & Orange": {
+      "brightness": -2,
+      "contrast": 120,
+      "saturation": 124,
+      "warmth": 12,
+      "vignette": 24
+    },
+    "Docu BW": {
+      "brightness": 2,
+      "contrast": 122,
+      "saturation": 0,
+      "warmth": 0,
+      "vignette": 28,
+      "grayscale": 100
+    }
+  },
+  "templates": [
+    {
+      "id": "none",
+      "label": "None (Static)",
+      "motion": "none",
+      "transform": {
+        "x": 0,
+        "y": 0,
+        "z": 0,
+        "rotX": 0,
+        "rotY": 0,
+        "rotZ": 0,
+        "scale": 1,
+        "perspective": 900,
+        "opacity": 1
+      }
+    },
+    {
+      "id": "pop_bounce",
+      "label": "Pop Bounce",
+      "motion": "pop_bounce",
+      "transform": {
+        "x": 0,
+        "y": 0,
+        "z": 0,
+        "rotX": 0,
+        "rotY": 0,
+        "rotZ": 0,
+        "scale": 1,
+        "perspective": 900,
+        "opacity": 1
+      }
+    },
+    {
+      "id": "slide_up",
+      "label": "Slide Up",
+      "motion": "slide_up",
+      "transform": {
+        "x": 0,
+        "y": 0,
+        "z": 0,
+        "rotX": 0,
+        "rotY": 0,
+        "rotZ": 0,
+        "scale": 1,
+        "perspective": 900,
+        "opacity": 1
+      }
+    },
+    {
+      "id": "tilt_left",
+      "label": "3D Tilt Left",
+      "motion": "none",
+      "transform": {
+        "x": 0,
+        "y": 0,
+        "z": 0,
+        "rotX": 4,
+        "rotY": 16,
+        "rotZ": 0,
+        "scale": 1,
+        "perspective": 900,
+        "opacity": 1
+      }
+    },
+    {
+      "id": "card_flip",
+      "label": "3D Card Flip",
+      "motion": "none",
+      "transform": {
+        "x": 0,
+        "y": 0,
+        "z": 0,
+        "rotX": 0,
+        "rotY": -22,
+        "rotZ": -2,
+        "scale": 0.94,
+        "perspective": 800,
+        "opacity": 1
+      }
+    },
+    {
+      "id": "subtle_float",
+      "label": "Subtle Float",
+      "motion": "subtle_float",
+      "transform": {
+        "x": 0,
+        "y": 0,
+        "z": 0,
+        "rotX": 0,
+        "rotY": 0,
+        "rotZ": 0,
+        "scale": 1,
+        "perspective": 900,
+        "opacity": 1
+      }
+    }
+  ],
+  "audioTracks": [
+    {
+      "id": "a1",
+      "label": "Dialog / VO",
+      "volume": 1.0,
+      "mute": false,
+      "solo": false
+    },
+    {
+      "id": "a2",
+      "label": "BGM",
+      "volume": 0.25,
+      "mute": false,
+      "solo": false
+    },
+    {
+      "id": "a3",
+      "label": "SFX",
+      "volume": 0.85,
+      "mute": false,
+      "solo": false
+    }
+  ],
+  "bgm": [],
+  "bgmSpans": [],
+  "sfx": [],
+  "sfxEvents": [],
+  "clips": [
+    {
+      "index": 0,
+      "tag": "01_intro",
+      "kind": "clip",
+      "chapter": "Demo Sequence",
+      "scene": "opener",
+      "src": "demo:intro",
+      "previewSrc": null,
+      "ss": 0.0,
+      "dur": 4.0,
+      "timelineStart": 0.0,
+      "timelineEnd": 4.0,
+      "bgm": null,
+      "gradePreset": "Natural",
+      "grade": {
+        "brightness": 0,
+        "contrast": 100,
+        "saturation": 100,
+        "warmth": 0,
+        "vignette": 0
+      },
+      "stab": false,
+      "lufs": null,
+      "badge": [
+        "INTRO",
+        "OFFLINE STUDIO"
+      ],
+      "callout": {
+        "text": "ZERO SERVER",
+        "start": 0.4,
+        "end": 3.4,
+        "color": "blue",
+        "rot": 0
+      },
+      "lt": {
+        "name": "Host",
+        "sub": "Offline NLE Template",
+        "start": 0.5,
+        "end": 3.5
+      },
+      "sprite": null,
+      "sfx": [],
+      "subs": [
+        [
+          0.0,
+          3.8,
+          "Host",
+          "Welcome to the offline studio preview with live timeline layers."
+        ]
+      ],
+      "transform": {
+        "x": 0,
+        "y": 0,
+        "z": 0,
+        "rotX": 0,
+        "rotY": 0,
+        "rotZ": 0,
+        "scale": 1,
+        "perspective": 900,
+        "opacity": 1
+      },
+      "motionTemplate": "none"
+    },
+    {
+      "index": 1,
+      "tag": "02_demo",
+      "kind": "clip",
+      "chapter": "Demo Sequence",
+      "scene": "lab",
+      "src": "demo:cut",
+      "previewSrc": null,
+      "ss": 0.0,
+      "dur": 4.0,
+      "timelineStart": 4.0,
+      "timelineEnd": 8.0,
+      "bgm": null,
+      "gradePreset": "Crisp Tech",
+      "grade": {
+        "brightness": 2,
+        "contrast": 116,
+        "saturation": 96,
+        "warmth": -12,
+        "vignette": 14
+      },
+      "stab": false,
+      "lufs": null,
+      "badge": [
+        "SCENE 2",
+        "LAYER TEST"
+      ],
+      "callout": {
+        "text": "3D & PROXY READY",
+        "start": 0.3,
+        "end": 3.6,
+        "color": "green",
+        "rot": 0
+      },
+      "lt": null,
+      "sprite": null,
+      "sfx": [],
+      "subs": [
+        [
+          0.2,
+          3.8,
+          "Expert",
+          "Swap demo clips for relative paths or a lightweight proxy for fast preview and render."
+        ]
+      ],
+      "transform": {
+        "x": 0,
+        "y": 0,
+        "z": 0,
+        "rotX": 0,
+        "rotY": 0,
+        "rotZ": 0,
+        "scale": 1,
+        "perspective": 900,
+        "opacity": 1
+      },
+      "motionTemplate": "none"
+    }
+  ],
+  "subtitles": [
+    {
+      "id": "s1",
+      "clipTag": "01_intro",
+      "start": 0.0,
+      "end": 3.8,
+      "speaker": "Host",
+      "text": "Welcome to the offline studio preview with live timeline layers.",
+      "absStart": 0.2,
+      "absEnd": 3.8
+    },
+    {
+      "id": "s2",
+      "clipTag": "02_demo",
+      "start": 0.2,
+      "end": 3.8,
+      "speaker": "Expert",
+      "text": "Swap demo clips for relative paths or a lightweight proxy for fast preview and render.",
+      "absStart": 4.2,
+      "absEnd": 7.8
+    }
+  ],
+  "settings": {
+    "loopClip": false,
+    "showSafeMargins": false,
+    "showOverlays": true,
+    "useProxies": true
+  }
+}
+</script>
+<script src="previewer.js"></script>
+</body>
+</html>
