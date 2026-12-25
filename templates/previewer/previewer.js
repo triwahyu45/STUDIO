@@ -54,6 +54,91 @@
   }
   const preloadVideo = document.getElementById('preload-video');
   const bgmAudio = document.getElementById('bgm-audio');
+  const bgmAudition = document.getElementById('bgm-audition');
+  let bgmPendingSeek = null;
+  let auditionPlaying = false;
+  const B32_CHARS = '0123456789abcdefghijklmnopqrstuv';
+  const SVG_EYE_ON = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/></svg>';
+  const SVG_EYE_OFF = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M17.9 17.9A10.1 10.1 0 0 1 12 19c-6.4 0-10-7-10-7a18.5 18.5 0 0 1 5.1-5.9"/><path d="M9.9 5.2A9.9 9.9 0 0 1 12 5c6.4 0 10 7 10 7a18.5 18.5 0 0 1-2.2 3.2"/><line x1="2" y1="2" x2="22" y2="22"/></svg>';
+  const SVG_LOCK_ON = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>';
+  const SVG_LOCK_OFF = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 7.6-1.7"/></svg>';
+  bgmAudio.addEventListener('loadedmetadata', () => {
+    if (bgmPendingSeek !== null && Number.isFinite(bgmAudio.duration) && bgmAudio.duration > 0.1) {
+      const targetT = Math.max(0, bgmPendingSeek % bgmAudio.duration);
+      bgmPendingSeek = null;
+      try { bgmAudio.currentTime = targetT; } catch (_) {}
+      if (isPlaying && findBgmSpanAt(seqTime) && effectiveGain('a2') > 0.001) {
+        bgmAudio.volume = Math.min(1, effectiveGain('a2'));
+        bgmAudio.muted = false;
+        bgmAudio.play().catch(() => {});
+      }
+    }
+  });
+  function stopAudition() {
+    if (!auditionPlaying && bgmAudition.paused) return;
+    bgmAudition.pause();
+    auditionPlaying = false;
+    bgmPreview = false;
+    const btn = document.getElementById('btn-bgm-preview');
+    if (btn) btn.textContent = '♪ Preview';
+  }
+  function findBgmSpanAt(tSeq) {
+    const spans = state?.bgmSpans || [];
+    for (let i = 0; i < spans.length; i++) {
+      const sp = spans[i];
+      if (tSeq >= sp.start - 0.001 && tSeq < sp.end - 0.01) return sp;
+    }
+    return null;
+  }
+  function stopBgmHard() {
+    bgmPendingSeek = null;
+    try { bgmAudio.pause(); } catch (_) {}
+    if (bgmAudio.getAttribute('src') !== null || bgmAudio.getAttribute('data-src')) {
+      bgmAudio.removeAttribute('src');
+      bgmAudio.setAttribute('data-src', '');
+      try { bgmAudio.load(); } catch (_) {}
+    }
+  }
+  function syncBgmAt(tSeq, shouldPlay) {
+    const span = findBgmSpanAt(tSeq);
+    const gain = effectiveGain('a2');
+    if (!span || String(span.url || '').startsWith('demo:')) {
+      if (bgmAudio.getAttribute('data-src') || bgmAudio.getAttribute('src') !== null || !bgmAudio.paused || bgmAudio.readyState > 0) {
+        stopBgmHard();
+      }
+      return;
+    }
+    if (gain <= 0.001) {
+      if (!bgmAudio.paused) bgmAudio.pause();
+      bgmAudio.muted = true;
+      return;
+    }
+    const bUrl = resolveUrl(span.url);
+    const offset = Math.max(0, tSeq - span.start);
+    if (bgmAudio.getAttribute('data-src') !== bUrl) {
+      bgmAudio.pause();
+      bgmPendingSeek = offset;
+      bgmAudio.setAttribute('data-src', bUrl);
+      bgmAudio.src = bUrl;
+      bgmAudio.load();
+    } else if (bgmAudio.readyState >= 1) {
+      const dur = Number.isFinite(bgmAudio.duration) && bgmAudio.duration > 0.2 ? bgmAudio.duration : 0;
+      const targetT = dur ? (offset % dur) : offset;
+      if (Math.abs((bgmAudio.currentTime || 0) - targetT) > (shouldPlay ? 0.16 : 0.05)) {
+        try { bgmAudio.currentTime = targetT; } catch (_) {}
+      }
+      bgmPendingSeek = null;
+    } else {
+      bgmPendingSeek = offset;
+    }
+    bgmAudio.volume = Math.min(1, gain);
+    bgmAudio.muted = false;
+    if (shouldPlay && isPlaying) {
+      if (bgmAudio.readyState >= 1 && bgmAudio.paused) bgmAudio.play().catch(() => {});
+    } else if (!bgmAudio.paused) {
+      bgmAudio.pause();
+    }
+  }
   const avImg = document.getElementById('sub-avatar');
   const avFb = document.getElementById('sub-avatar-fb');
   const tlScroll = document.getElementById('tl-scroll');
@@ -190,8 +275,10 @@
   function applyVolumes() {
     video.volume = Math.min(1, effectiveGain('a1'));
     video.muted = effectiveGain('a1') <= 0.001;
-    bgmAudio.volume = Math.min(1, effectiveGain('a2'));
-    bgmAudio.muted = effectiveGain('a2') <= 0.001;
+    const g2 = effectiveGain('a2');
+    bgmAudio.volume = Math.min(1, g2);
+    bgmAudio.muted = g2 <= 0.001;
+    if (g2 <= 0.001 && !bgmAudio.paused) bgmAudio.pause();
   }
 
   // Transform & motion CSS helpers (1:1 with overlay_render.html)
@@ -471,11 +558,13 @@
     document.getElementById('proxy-pill').classList.toggle('show', !!(useProxies && c.previewSrc && !runtimeBlobSrc[c.tag]));
     document.getElementById('bgm-select').value = c.bgm || '';
 
+    bgmAudio.pause();
     const clampedLocal = Math.max(0, Math.min(c.dur - 0.03, localOffset));
     if (isDemoClip(c)) {
       video.pause(); video.style.display = 'none'; demoCanvas.style.display = 'block';
       demoClock = clampedLocal; drawDemoFrame(c, demoClock);
       seqTime = c.timelineStart + clampedLocal;
+      syncBgmAt(seqTime, false);
       syncFXUI(); syncTransformUI(); renderSubEditor(); syncTrimEditor(); highlightActiveClip(); updatePlayhead(); renderOverlays(clampedLocal); warmupNextClip(idx);
       if (autoPlay && token === loadToken) await startPlay(token);
       return;
@@ -504,15 +593,8 @@
       if (Math.abs((video.currentTime || 0) - safeT) > 0.04) video.currentTime = safeT;
     } catch (_) {}
 
-    // Load BGM
-    const bUrl = c.bgm ? resolveUrl(c.bgm) : '';
-    if (bgmAudio.getAttribute('data-src') !== bUrl) {
-      bgmAudio.setAttribute('data-src', bUrl);
-      if (bUrl) bgmAudio.src = bUrl;
-      else bgmAudio.removeAttribute('src');
-    }
-
     seqTime = c.timelineStart + clampedLocal;
+    syncBgmAt(seqTime, false);
     syncFXUI();
     syncTransformUI();
     renderSubEditor();
@@ -531,8 +613,10 @@
   }
 
   async function startPlay(token = loadToken) {
+    stopAudition();
     if (isDemoClip(activeClip())) {
       isPlaying = true; demoLastTs = performance.now();
+      syncBgmAt(seqTime, true);
       document.getElementById('btn-play').textContent = '❚❚';
       return;
     }
@@ -540,20 +624,21 @@
     try {
       await video.play();
       if (token !== loadToken) return;
-      if (activeClip()?.bgm) bgmAudio.play().catch(() => {});
       isPlaying = true;
+      syncBgmAt(seqTime, true);
       document.getElementById('btn-play').textContent = '❚❚';
     } catch (err) {
       if (err && err.name === 'AbortError') return;
       showErr(`Playback blocked/failed: ${err?.message || err}`);
       isPlaying = false;
+      bgmAudio.pause();
       document.getElementById('btn-play').textContent = '▶';
     }
   }
   function pausePlay() {
     isPlaying = false;
     video.pause();
-    if (!bgmPreview) bgmAudio.pause();
+    bgmAudio.pause();
     document.getElementById('btn-play').textContent = '▶';
   }
   function togglePlay() { isPlaying ? pausePlay() : startPlay(); }
@@ -561,10 +646,11 @@
     const c = activeClip();
     if (!c) return;
     const cl = Math.max(0, Math.min(c.dur - 0.02, t));
-    if (isDemoClip(c)) { demoClock = cl; drawDemoFrame(c, demoClock); seqTime = c.timelineStart + cl; updatePlayhead(); renderOverlays(cl); return; }
+    if (isDemoClip(c)) { demoClock = cl; drawDemoFrame(c, demoClock); seqTime = c.timelineStart + cl; syncBgmAt(seqTime, isPlaying); updatePlayhead(); renderOverlays(cl); return; }
     const abs = getSourceSeekOffset(c, cl);
     if (video.readyState >= 1) video.currentTime = video.duration ? Math.min(video.duration - 0.04, abs) : abs;
     seqTime = c.timelineStart + cl;
+    syncBgmAt(seqTime, isPlaying && !video.paused);
     updatePlayhead();
     renderOverlays(cl);
   }
@@ -586,6 +672,7 @@
       demoLastTs = ts; demoClock += dt;
       drawDemoFrame(c, Math.min(c.dur, demoClock));
       seqTime = c.timelineStart + Math.min(c.dur, demoClock);
+      syncBgmAt(seqTime, true);
       renderOverlays(Math.min(c.dur, demoClock));
       updatePlayhead();
       if (demoClock >= c.dur - 0.02) {
@@ -599,6 +686,7 @@
       const base = c.ss;
       const localT = Math.max(0, (video.currentTime || base) - base);
       seqTime = c.timelineStart + Math.min(c.dur, localT);
+      syncBgmAt(seqTime, true);
       renderOverlays(Math.min(c.dur, localT));
       updatePlayhead();
 
@@ -835,7 +923,108 @@
     applyVolumes();
   }
 
-  // DYNAMIC MULTI-TRACK TIMELINE (supports Move Track Up/Down live z-index!)
+  // REAL SYMMETRIC PREMIERE WAVEFORM HELPERS
+  function decodePeaksB32(str) {
+    if (!str) return null;
+    const out = new Uint8Array(str.length);
+    for (let i = 0; i < str.length; i++) {
+      const idx = B32_CHARS.indexOf(str[i]);
+      out[i] = idx >= 0 ? idx : 0;
+    }
+    return out;
+  }
+  function syntheticPeaks(seed, n = 48) {
+    const out = new Uint8Array(n);
+    let h = 2166136261;
+    for (let i = 0; i < seed.length; i++) h = Math.imul(h ^ seed.charCodeAt(i), 16777619);
+    for (let i = 0; i < n; i++) {
+      h = Math.imul(h ^ (i + 17), 16777619);
+      const r = ((h >>> 0) % 1000) / 1000;
+      const env = 0.45 + 0.55 * Math.abs(Math.sin(i * 0.42 + r * 0.8));
+      out[i] = Math.min(31, Math.max(4, Math.round(env * (12 + r * 19))));
+    }
+    return out;
+  }
+  function drawSymmetricWave(canvas, peaks, color, fillAlpha, startRatio = 0, spanRatio = 1, loop = false) {
+    const cssW = Math.max(4, Math.round(canvas.clientWidth || 0));
+    const cssH = Math.max(12, Math.round(canvas.clientHeight || 0));
+    if (!cssW || !cssH) return;
+    const dpr = Math.min(2, window.devicePixelRatio || 1);
+    const w = Math.min(4096, Math.round(cssW * dpr));
+    const h = Math.round(cssH * dpr);
+    if (canvas.width !== w || canvas.height !== h) { canvas.width = w; canvas.height = h; }
+    const ctx = canvas.getContext('2d');
+    ctx.clearRect(0, 0, w, h);
+    const mid = h * 0.56;
+    const maxAmp = h * 0.40;
+    ctx.fillStyle = color;
+    ctx.globalAlpha = 0.28;
+    ctx.fillRect(0, mid, w, Math.max(1, dpr * 0.7));
+    if (!peaks || !peaks.length) return;
+    ctx.globalAlpha = fillAlpha;
+    const step = Math.max(2, Math.round(2.2 * dpr));
+    const barW = Math.max(1, Math.round(1.4 * dpr));
+    const n = peaks.length;
+    for (let x = 0; x < w; x += step) {
+      const u = startRatio + (x / w) * spanRatio;
+      const pos = loop ? (((u % 1) + 1) % 1) : Math.max(0, Math.min(0.9999, u));
+      const pIdx = Math.min(n - 1, Math.floor(pos * n));
+      const amp = Math.max(1.2 * dpr, (peaks[pIdx] / 31) * maxAmp);
+      ctx.fillRect(x, mid - amp, barW, amp * 2);
+    }
+    ctx.globalAlpha = 1;
+  }
+  function renderWaveforms() {
+    document.querySelectorAll('canvas.wf-cv').forEach(cv => {
+      const kind = cv.dataset.wfKind;
+      if (kind === 'a1') {
+        const c = state.clips[Number(cv.dataset.idx)];
+        const peaks = decodePeaksB32(c?.wf?.peaks) || syntheticPeaks(c?.tag || 'clip', 40);
+        drawSymmetricWave(cv, peaks, '#34d399', 0.90, 0, 1, false);
+      } else if (kind === 'a2') {
+        const sp = state.bgmSpans[Number(cv.dataset.span)];
+        if (!sp) return;
+        const wf = state.waveforms?.bgm?.[sp.url];
+        const peaks = decodePeaksB32(wf?.peaks) || syntheticPeaks(sp.url || 'bgm', 64);
+        const spanDur = Math.max(0.1, sp.end - sp.start);
+        const trackDur = wf?.dur || spanDur;
+        drawSymmetricWave(cv, peaks, '#fb923c', 0.88, 0, spanDur / Math.max(0.1, trackDur), true);
+      } else if (kind === 'a3') {
+        const wf = state.waveforms?.sfx?.[cv.dataset.name];
+        const peaks = decodePeaksB32(wf?.peaks) || syntheticPeaks(cv.dataset.name || 'sfx', 16);
+        drawSymmetricWave(cv, peaks, '#fbbf24', 0.95, 0, 1, false);
+      }
+    });
+  }
+  async function extractWaveformFromFile(file, rate = 4) {
+    try {
+      const buf = await file.arrayBuffer();
+      const AC = window.AudioContext || window.webkitAudioContext;
+      if (!AC) return null;
+      const ac = new AC();
+      const audioBuf = await ac.decodeAudioData(buf);
+      const ch = audioBuf.getChannelData(0);
+      const win = Math.max(1, Math.floor(audioBuf.sampleRate / rate));
+      const nBins = Math.max(1, Math.ceil(ch.length / win));
+      const peaks = new Float32Array(nBins);
+      let mx = 0.08;
+      for (let i = 0; i < nBins; i++) {
+        let p = 0;
+        const s = i * win, e = Math.min(ch.length, s + win);
+        for (let j = s; j < e; j++) { const v = Math.abs(ch[j]); if (v > p) p = v; }
+        peaks[i] = p; if (p > mx) mx = p;
+      }
+      let out = '';
+      for (let i = 0; i < nBins; i++) {
+        const norm = Math.pow(Math.min(1, peaks[i] / mx), 0.78);
+        out += B32_CHARS[Math.min(31, Math.round(norm * 31))];
+      }
+      await ac.close().catch(() => {});
+      return { rate, peaks: out };
+    } catch (_) { return null; }
+  }
+
+  // DYNAMIC PREMIERE-STYLE SPLIT VIDEO/AUDIO TIMELINE (Video top, Audio bottom!)
   function renderTimeline() {
     if (!state) return;
     const total = Math.max(1, state.totalDuration || 1);
@@ -855,25 +1044,36 @@
 
     const hdrs = document.getElementById('tl-headers');
     const cont = document.getElementById('tl-tracks-container');
-    let hHtml = '<div class="tl-hdr-ruler">LAYER ORDER (TOP=FRONT)</div>';
+    const videoIdxs = [];
+    const audioIdxs = [];
+    state.tracks.forEach((tr, ti) => {
+      if (tr.kind === 'audio') audioIdxs.push(ti);
+      else videoIdxs.push(ti);
+    });
+
+    let hHtml = '<div class="tl-hdr-ruler">TRACKS • EYE / LOCK / Z</div>';
     let tHtml = '';
 
-    state.tracks.forEach((tr, ti) => {
-      const h = tr.kind === 'video' ? 40 : 28;
+    function buildRow(ti, zoneIdxs, posInZone) {
+      const tr = state.tracks[ti];
       const isAudio = tr.kind === 'audio';
-      const upDis = ti === 0 ? 'disabled' : '';
-      const dnDis = ti === state.tracks.length - 1 ? 'disabled' : '';
-      hHtml += `<div class="tl-hdr${tr.visible === false ? ' hidden-track' : ''}" style="height:${h}px;" data-ti="${ti}">` +
+      const h = tr.kind === 'video' ? 38 : (tr.id === 'a1_dialog' || tr.id === 'a2_bgm' ? 40 : (tr.id === 'a3_sfx' ? 30 : 26));
+      const upDis = posInZone === 0 ? 'disabled' : '';
+      const dnDis = posInZone === zoneIdxs.length - 1 ? 'disabled' : '';
+      const dimCls = (!isAudio && tr.visible === false) ? ' hidden-track' : (isAudio && tr.muted ? ' muted-track' : '');
+
+      hHtml += `<div class="tl-hdr${dimCls}" style="height:${h}px;" data-ti="${ti}">` +
         `<div class="tl-hdr-left"><span class="tl-hdr-tag" style="background:${esc(tr.color)}">${esc(tr.code)}</span>` +
         `<span class="tl-hdr-name" title="${esc(tr.name)}">${esc(tr.name)}</span></div>` +
         `<div class="tl-hdr-btns">` +
-        `<button class="th-btn tr-up" data-ti="${ti}" ${upDis} title="Move track UP (higher z-index)">↑</button>` +
-        `<button class="th-btn tr-dn" data-ti="${ti}" ${dnDis} title="Move track DOWN">↓</button>` +
         (isAudio
-          ? `<button class="th-btn tr-mute ${tr.muted ? 'mute-on' : ''}" data-ti="${ti}" title="Mute">M</button>` +
-            `<button class="th-btn tr-solo ${tr.solo ? 'solo-on' : ''}" data-ti="${ti}" title="Solo">S</button>`
-          : `<button class="th-btn tr-eye ${tr.visible !== false ? 'on' : ''}" data-ti="${ti}" title="Toggle visibility">${tr.visible !== false ? '◉' : '○'}</button>` +
-            `<button class="th-btn tr-lock ${tr.locked ? 'on' : ''}" data-ti="${ti}" title="Lock">🔒</button>`) +
+          ? `<button class="th-btn tr-mute ${tr.muted ? 'mute-on' : ''}" data-ti="${ti}" title="Mute track">M</button>` +
+            `<button class="th-btn tr-solo ${tr.solo ? 'solo-on' : ''}" data-ti="${ti}" title="Solo track">S</button>` +
+            `<button class="th-btn tr-lock ${tr.locked ? 'lock-on' : ''}" data-ti="${ti}" title="Lock track">${tr.locked ? SVG_LOCK_ON : SVG_LOCK_OFF}</button>`
+          : `<button class="th-btn tr-eye ${tr.visible !== false ? 'on' : ''}" data-ti="${ti}" title="Toggle visibility">${tr.visible !== false ? SVG_EYE_ON : SVG_EYE_OFF}</button>` +
+            `<button class="th-btn tr-lock ${tr.locked ? 'lock-on' : ''}" data-ti="${ti}" title="Lock track">${tr.locked ? SVG_LOCK_ON : SVG_LOCK_OFF}</button>` +
+            `<button class="th-btn tr-up" data-ti="${ti}" ${upDis} title="Move UP (higher z-index)">↑</button>` +
+            `<button class="th-btn tr-dn" data-ti="${ti}" ${dnDis} title="Move DOWN (lower z-index)">↓</button>`) +
         `</div></div>`;
 
       let inner = '';
@@ -909,29 +1109,38 @@
         });
       } else if (tr.id === 'a1_dialog') {
         state.clips.forEach((c, ci) => {
-          if (c.kind === 'clip') {
-            inner += `<div class="tl-pill a1" data-idx="${ci}" style="left:${c.timelineStart * pxPerSec}px;width:${Math.max(4, c.dur * pxPerSec)}px;"></div>`;
-          }
+          const x = c.timelineStart * pxPerSec;
+          const w = Math.max(4, c.dur * pxPerSec);
+          inner += `<div class="tl-wf-clip a1${ci === activeIdx ? ' selected' : ''}" data-idx="${ci}" style="left:${x}px;width:${w}px;" title="${esc(c.tag)} dialog audio"><canvas class="wf-cv" data-wf-kind="a1" data-idx="${ci}"></canvas>${w > 34 ? `<span class="wf-lbl">${esc(c.tag)}</span>` : ''}</div>`;
         });
       } else if (tr.id === 'a2_bgm') {
-        (state.bgmSpans || []).forEach(sp => {
+        (state.bgmSpans || []).forEach((sp, si) => {
           const lbl = (state.bgm || []).find(b => b.url === sp.url)?.label || sp.url.split('/').pop();
-          inner += `<div class="tl-pill a2" style="left:${sp.start * pxPerSec}px;width:${Math.max(6, (sp.end - sp.start) * pxPerSec)}px;">♪ ${esc(lbl)}</div>`;
+          const x = sp.start * pxPerSec;
+          const w = Math.max(8, (sp.end - sp.start) * pxPerSec);
+          inner += `<div class="tl-wf-clip a2" data-span="${si}" style="left:${x}px;width:${w}px;" title="BGM: ${esc(lbl)}"><canvas class="wf-cv" data-wf-kind="a2" data-span="${si}"></canvas><span class="wf-lbl">♪ ${esc(lbl)}</span></div>`;
         });
       } else if (tr.id === 'a3_sfx') {
         state.clips.forEach((c, ci) => {
-          (c.sfx || []).forEach(sx => {
-            inner += `<div class="tl-dot" data-idx="${ci}" data-t="${sx.t || 0}" data-name="${esc(sx.name)}" style="left:${(c.timelineStart + (sx.t || 0)) * pxPerSec}px;">${esc(sx.name)}</div>`;
+          (c.sfx || []).forEach((sx, si) => {
+            const dur = state.waveforms?.sfx?.[sx.name]?.dur || 0.8;
+            const x = (c.timelineStart + (sx.t || 0)) * pxPerSec;
+            const w = Math.max(20, Math.min(72, dur * pxPerSec * 1.4));
+            inner += `<div class="tl-wf-clip a3" data-idx="${ci}" data-t="${sx.t || 0}" data-name="${esc(sx.name)}" style="left:${x}px;width:${w}px;" title="SFX: ${esc(sx.name)}"><canvas class="wf-cv" data-wf-kind="a3" data-name="${esc(sx.name)}" data-si="${si}"></canvas><span class="wf-lbl">${esc(sx.name)}</span></div>`;
           });
         });
       }
-      tHtml += `<div class="tl-track" style="height:${h}px;" data-tid="${esc(tr.id)}">${inner}</div>`;
-    });
+      tHtml += `<div class="tl-track${isAudio && tr.muted ? ' track-muted' : ''}" style="height:${h}px;" data-tid="${esc(tr.id)}">${inner}</div>`;
+    }
+
+    videoIdxs.forEach((ti, pos) => buildRow(ti, videoIdxs, pos));
+    hHtml += '<div class="tl-va-divider-hdr"><span class="va-v">▲ VIDEO</span><span class="va-a">AUDIO ▼</span></div>';
+    tHtml += '<div class="tl-va-divider"></div>';
+    audioIdxs.forEach((ti, pos) => buildRow(ti, audioIdxs, pos));
 
     hdrs.innerHTML = hHtml;
     cont.innerHTML = tHtml;
 
-    // Track header button handlers
     hdrs.querySelectorAll('.tr-up').forEach(b => b.addEventListener('click', () => moveTrack(Number(b.dataset.ti), -1)));
     hdrs.querySelectorAll('.tr-dn').forEach(b => b.addEventListener('click', () => moveTrack(Number(b.dataset.ti), 1)));
     hdrs.querySelectorAll('.tr-eye').forEach(b => b.addEventListener('click', () => {
@@ -951,11 +1160,19 @@
       setDirty(true); applyTrackLayering(); syncMixerUI(); renderTimeline();
     }));
 
-    // Track content clicks
-    cont.querySelectorAll('.tl-clip, .tl-pill.ov, .tl-pill.sub, .tl-pill.a1').forEach(el => {
+    cont.querySelectorAll('.tl-clip, .tl-pill.ov, .tl-pill.sub, .tl-wf-clip.a1').forEach(el => {
       el.addEventListener('click', () => loadAndSeekClip(Number(el.dataset.idx), Number(el.dataset.t) || 0, false));
     });
-    cont.querySelectorAll('.tl-dot').forEach(el => {
+    cont.querySelectorAll('.tl-wf-clip.a2').forEach(el => {
+      el.addEventListener('click', (e) => {
+        const sp = state.bgmSpans[Number(el.dataset.span)];
+        if (!sp) return;
+        const rect = el.getBoundingClientRect();
+        const ratio = Math.max(0, Math.min(0.99, (e.clientX - rect.left) / Math.max(1, rect.width)));
+        seekSequence(sp.start + ratio * (sp.end - sp.start));
+      });
+    });
+    cont.querySelectorAll('.tl-wf-clip.a3').forEach(el => {
       el.addEventListener('click', () => {
         const s = (state.sfx || []).find(x => x.name === el.dataset.name);
         if (s) playSfx(s.url, 1);
@@ -972,12 +1189,22 @@
       });
     });
 
+    requestAnimationFrame(renderWaveforms);
     updatePlayhead();
   }
 
   function moveTrack(idx, dir) {
-    const ni = idx + dir;
-    if (ni < 0 || ni >= state.tracks.length) return;
+    const tr = state.tracks[idx];
+    if (!tr) return;
+    const isAudio = tr.kind === 'audio';
+    const zone = [];
+    state.tracks.forEach((item, i) => {
+      if ((item.kind === 'audio') === isAudio) zone.push(i);
+    });
+    const pos = zone.indexOf(idx);
+    const targetPos = pos + dir;
+    if (pos < 0 || targetPos < 0 || targetPos >= zone.length) return;
+    const ni = zone[targetPos];
     pushUndo();
     const tmp = state.tracks[idx];
     state.tracks[idx] = state.tracks[ni];
@@ -988,10 +1215,20 @@
     toast(`Moved ${tmp.code} (${tmp.name}) ${dir < 0 ? 'UP (front)' : 'DOWN (back)'}`, 'ok');
   }
 
+  tlScroll.addEventListener('scroll', () => {
+    const h = document.getElementById('tl-headers');
+    if (h && Math.abs(h.scrollTop - tlScroll.scrollTop) > 1) h.scrollTop = tlScroll.scrollTop;
+  });
+  document.getElementById('tl-headers').addEventListener('scroll', (e) => {
+    if (Math.abs(tlScroll.scrollTop - e.currentTarget.scrollTop) > 1) tlScroll.scrollTop = e.currentTarget.scrollTop;
+  });
+
   function highlightActiveClip() {
-    document.querySelectorAll('.tl-clip.selected').forEach(el => el.classList.remove('selected'));
+    document.querySelectorAll('.tl-clip.selected, .tl-wf-clip.a1.selected').forEach(el => el.classList.remove('selected'));
     const cur = document.querySelector(`.tl-clip[data-idx="${activeIdx}"]`);
     if (cur) cur.classList.add('selected');
+    const curA = document.querySelector(`.tl-wf-clip.a1[data-idx="${activeIdx}"]`);
+    if (curA) curA.classList.add('selected');
   }
   function updatePlayhead() {
     document.getElementById('playhead').style.left = `${Math.max(0, seqTime * pxPerSec)}px`;
@@ -1252,6 +1489,7 @@
     const c = activeClip();
     if (!f || !c) return;
     runtimeBlobSrc[c.tag] = URL.createObjectURL(f);
+    extractWaveformFromFile(f, 4).then(wf => { if (wf) { c.wf = wf; renderWaveforms(); } });
     loadAndSeekClip(activeIdx, 0, false);
     toast(`Loaded local preview override: ${f.name}`, 'ok');
     e.target.value = '';
@@ -1274,17 +1512,20 @@
   document.getElementById('bgm-select').addEventListener('change', (e) => {
     pushUndo(); activeClip().bgm = e.target.value || null;
     recalcBgmSpans();
-    setDirty(true); loadAndSeekClip(activeIdx, getLocalTime(), isPlaying); renderTimeline();
+    setDirty(true); syncBgmAt(seqTime, isPlaying && !video.paused); renderTimeline();
   });
     /* keep audio track mute/solo mirrored from timeline headers */
-    document.getElementById('btn-bgm-preview').addEventListener('click', (e) => {
+  document.getElementById('btn-bgm-preview').addEventListener('click', (e) => {
     const url = document.getElementById('bgm-select').value;
+    if (auditionPlaying) { stopAudition(); return; }
     if (!url) return;
-    if (bgmPreview) { bgmAudio.pause(); bgmPreview = false; e.currentTarget.textContent = '♪ Preview'; }
-    else {
-      bgmAudio.src = resolveUrl(url); bgmAudio.volume = Math.max(0.25, effectiveGain('a2') || 0.35);
-      bgmAudio.play().then(() => { bgmPreview = true; e.currentTarget.textContent = '■ Stop'; }).catch(() => {});
-    }
+    bgmAudition.src = resolveUrl(url);
+    bgmAudition.volume = Math.max(0.25, effectiveGain('a2') || 0.35);
+    bgmAudition.play().then(() => {
+      auditionPlaying = true;
+      bgmPreview = true;
+      e.currentTarget.textContent = '■ Stop';
+    }).catch(() => {});
   });
 
   // Add subtitle & Trim

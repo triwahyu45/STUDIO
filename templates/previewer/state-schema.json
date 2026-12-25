@@ -4,32 +4,72 @@
   "title": "Offline NLE Studio Project State",
   "description": "Single-source-of-truth project manifest shared between the offline file:/// HTML previewer and Playwright overlay_render.html.",
   "type": "object",
-  "required": ["schemaVersion", "title", "canvas", "tracks", "clips"],
+  "required": [
+    "schemaVersion",
+    "title",
+    "canvas",
+    "tracks",
+    "clips"
+  ],
   "properties": {
-    "schemaVersion": { "type": "string", "examples": ["5.0"] },
-    "title": { "type": "string" },
+    "schemaVersion": {
+      "type": "string",
+      "examples": [
+        "5.0"
+      ]
+    },
+    "title": {
+      "type": "string"
+    },
     "canvas": {
       "type": "object",
-      "required": ["w", "h", "fps"],
+      "required": [
+        "w",
+        "h",
+        "fps"
+      ],
       "properties": {
-        "w": { "type": "integer", "minimum": 1, "default": 1920 },
-        "h": { "type": "integer", "minimum": 1, "default": 1080 },
-        "fps": { "type": "number", "minimum": 1, "default": 30 }
+        "w": {
+          "type": "integer",
+          "minimum": 1,
+          "default": 1920
+        },
+        "h": {
+          "type": "integer",
+          "minimum": 1,
+          "default": 1080
+        },
+        "fps": {
+          "type": "number",
+          "minimum": 1,
+          "default": 30
+        }
       }
     },
-    "totalDuration": { "type": "number", "minimum": 0 },
+    "totalDuration": {
+      "type": "number",
+      "minimum": 0
+    },
     "highlightKeywords": {
       "type": "array",
-      "items": { "type": "string" }
+      "items": {
+        "type": "string"
+      }
     },
     "speakers": {
       "type": "object",
       "additionalProperties": {
         "type": "object",
         "properties": {
-          "color": { "type": "string" },
-          "avatar": { "type": "string" },
-          "role": { "type": "string" }
+          "color": {
+            "type": "string"
+          },
+          "avatar": {
+            "type": "string"
+          },
+          "role": {
+            "type": "string"
+          }
         }
       }
     },
@@ -38,30 +78,63 @@
       "description": "Top-to-bottom track stack. Index 0 renders with the highest z-index.",
       "items": {
         "type": "object",
-        "required": ["id", "name", "code", "kind"],
+        "required": [
+          "id",
+          "name",
+          "code",
+          "kind"
+        ],
         "properties": {
-          "id": { "type": "string" },
-          "name": { "type": "string" },
-          "code": { "type": "string" },
-          "kind": { "type": "string", "enum": ["video", "audio"] },
-          "color": { "type": "string" },
-          "visible": { "type": "boolean" },
-          "locked": { "type": "boolean" },
-          "muted": { "type": "boolean" },
-          "solo": { "type": "boolean" }
+          "id": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "code": {
+            "type": "string"
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "video",
+              "audio"
+            ]
+          },
+          "color": {
+            "type": "string"
+          },
+          "visible": {
+            "type": "boolean"
+          },
+          "locked": {
+            "type": "boolean"
+          },
+          "muted": {
+            "type": "boolean"
+          },
+          "solo": {
+            "type": "boolean"
+          }
         }
       }
     },
     "layers": {
       "type": "object",
       "properties": {
-        "video": { "$ref": "#/$defs/layerTransform" },
-        "subtitleBar": { "$ref": "#/$defs/layerTransform" },
+        "video": {
+          "$ref": "#/$defs/layerTransform"
+        },
+        "subtitleBar": {
+          "$ref": "#/$defs/layerTransform"
+        },
         "overlays": {
           "type": "object",
           "additionalProperties": {
             "type": "array",
-            "items": { "type": "number" },
+            "items": {
+              "type": "number"
+            },
             "minItems": 2,
             "maxItems": 2
           }
@@ -72,22 +145,58 @@
       "type": "array",
       "items": {
         "type": "object",
-        "required": ["id", "type"],
+        "required": [
+          "id",
+          "type"
+        ],
         "properties": {
-          "id": { "type": "string" },
-          "name": { "type": "string" },
-          "type": { "type": "string", "enum": ["text", "badge", "image"] },
-          "text": { "type": "string" },
-          "src": { "type": "string" },
-          "clipTag": { "type": "string" },
-          "start": { "type": "number" },
-          "end": { "type": "number" },
-          "visible": { "type": "boolean" },
-          "color": { "type": "string" },
-          "bg": { "type": "string" },
-          "fontSize": { "type": "number" },
-          "transform": { "$ref": "#/$defs/transform3d" },
-          "motionTemplate": { "type": "string" }
+          "id": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "type": {
+            "type": "string",
+            "enum": [
+              "text",
+              "badge",
+              "image"
+            ]
+          },
+          "text": {
+            "type": "string"
+          },
+          "src": {
+            "type": "string"
+          },
+          "clipTag": {
+            "type": "string"
+          },
+          "start": {
+            "type": "number"
+          },
+          "end": {
+            "type": "number"
+          },
+          "visible": {
+            "type": "boolean"
+          },
+          "color": {
+            "type": "string"
+          },
+          "bg": {
+            "type": "string"
+          },
+          "fontSize": {
+            "type": "number"
+          },
+          "transform": {
+            "$ref": "#/$defs/transform3d"
+          },
+          "motionTemplate": {
+            "type": "string"
+          }
         }
       }
     },
@@ -96,13 +205,27 @@
       "additionalProperties": {
         "type": "object",
         "properties": {
-          "brightness": { "type": "number" },
-          "contrast": { "type": "number" },
-          "saturation": { "type": "number" },
-          "warmth": { "type": "number" },
-          "vignette": { "type": "number" },
-          "grayscale": { "type": "number" },
-          "sepia": { "type": "number" }
+          "brightness": {
+            "type": "number"
+          },
+          "contrast": {
+            "type": "number"
+          },
+          "saturation": {
+            "type": "number"
+          },
+          "warmth": {
+            "type": "number"
+          },
+          "vignette": {
+            "type": "number"
+          },
+          "grayscale": {
+            "type": "number"
+          },
+          "sepia": {
+            "type": "number"
+          }
         }
       }
     },
@@ -110,12 +233,23 @@
       "type": "array",
       "items": {
         "type": "object",
-        "required": ["id", "label"],
+        "required": [
+          "id",
+          "label"
+        ],
         "properties": {
-          "id": { "type": "string" },
-          "label": { "type": "string" },
-          "motion": { "type": "string" },
-          "transform": { "$ref": "#/$defs/transform3d" }
+          "id": {
+            "type": "string"
+          },
+          "label": {
+            "type": "string"
+          },
+          "motion": {
+            "type": "string"
+          },
+          "transform": {
+            "$ref": "#/$defs/transform3d"
+          }
         }
       }
     },
@@ -123,61 +257,213 @@
       "type": "array",
       "items": {
         "type": "object",
-        "required": ["id", "label"],
+        "required": [
+          "id",
+          "label"
+        ],
         "properties": {
-          "id": { "type": "string" },
-          "label": { "type": "string" },
-          "volume": { "type": "number", "minimum": 0, "maximum": 2 },
-          "mute": { "type": "boolean" },
-          "solo": { "type": "boolean" }
+          "id": {
+            "type": "string"
+          },
+          "label": {
+            "type": "string"
+          },
+          "volume": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 2
+          },
+          "mute": {
+            "type": "boolean"
+          },
+          "solo": {
+            "type": "boolean"
+          }
         }
       }
     },
-    "bgm": { "type": "array", "items": { "type": "object" } },
-    "bgmSpans": { "type": "array", "items": { "type": "object" } },
-    "sfx": { "type": "array", "items": { "type": "object" } },
-    "sfxEvents": { "type": "array", "items": { "type": "object" } },
+    "bgm": {
+      "type": "array",
+      "items": {
+        "type": "object"
+      }
+    },
+    "bgmSpans": {
+      "type": "array",
+      "items": {
+        "type": "object"
+      }
+    },
+    "sfx": {
+      "type": "array",
+      "items": {
+        "type": "object"
+      }
+    },
+    "sfxEvents": {
+      "type": "array",
+      "items": {
+        "type": "object"
+      }
+    },
     "clips": {
       "type": "array",
       "items": {
         "type": "object",
-        "required": ["tag", "src", "ss", "dur"],
+        "required": [
+          "tag",
+          "src",
+          "ss",
+          "dur"
+        ],
         "properties": {
-          "index": { "type": "integer" },
-          "tag": { "type": "string" },
-          "kind": { "type": "string" },
-          "chapter": { "type": "string" },
-          "scene": { "type": "string" },
-          "src": { "type": "string", "description": "Original full-res relative path or demo:<name> for offline template preview." },
-          "previewSrc": { "type": ["string", "null"], "description": "Optional lightweight 720p H.264 browser proxy path." },
-          "ss": { "type": "number", "minimum": 0 },
-          "dur": { "type": "number", "minimum": 0.1 },
-          "timelineStart": { "type": "number" },
-          "timelineEnd": { "type": "number" },
-          "bgm": { "type": ["string", "null"] },
-          "gradePreset": { "type": "string" },
-          "grade": { "type": "object" },
-          "stab": { "type": "boolean" },
-          "lufs": { "type": ["number", "null"] },
-          "badge": { "type": ["array", "null"] },
-          "callout": { "type": ["object", "null"] },
-          "lt": { "type": ["object", "null"] },
-          "sprite": { "type": ["object", "null"] },
-          "sfx": { "type": "array" },
-          "subs": { "type": "array" },
-          "transform": { "$ref": "#/$defs/transform3d" },
-          "motionTemplate": { "type": "string" }
+          "index": {
+            "type": "integer"
+          },
+          "tag": {
+            "type": "string"
+          },
+          "kind": {
+            "type": "string"
+          },
+          "chapter": {
+            "type": "string"
+          },
+          "scene": {
+            "type": "string"
+          },
+          "src": {
+            "type": "string",
+            "description": "Original full-res relative path or demo:<name> for offline template preview."
+          },
+          "previewSrc": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Optional lightweight 720p H.264 browser proxy path."
+          },
+          "ss": {
+            "type": "number",
+            "minimum": 0
+          },
+          "dur": {
+            "type": "number",
+            "minimum": 0.1
+          },
+          "timelineStart": {
+            "type": "number"
+          },
+          "timelineEnd": {
+            "type": "number"
+          },
+          "bgm": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "gradePreset": {
+            "type": "string"
+          },
+          "grade": {
+            "type": "object"
+          },
+          "stab": {
+            "type": "boolean"
+          },
+          "lufs": {
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "badge": {
+            "type": [
+              "array",
+              "null"
+            ]
+          },
+          "callout": {
+            "type": [
+              "object",
+              "null"
+            ]
+          },
+          "lt": {
+            "type": [
+              "object",
+              "null"
+            ]
+          },
+          "sprite": {
+            "type": [
+              "object",
+              "null"
+            ]
+          },
+          "sfx": {
+            "type": "array"
+          },
+          "subs": {
+            "type": "array"
+          },
+          "transform": {
+            "$ref": "#/$defs/transform3d"
+          },
+          "motionTemplate": {
+            "type": "string"
+          },
+          "wf": {
+            "type": "object",
+            "description": "Optional precomputed clip dialog peak envelope (rate Hz + base-32 peaks)."
+          }
         }
       }
     },
-    "subtitles": { "type": "array", "items": { "type": "object" } },
+    "subtitles": {
+      "type": "array",
+      "items": {
+        "type": "object"
+      }
+    },
     "settings": {
       "type": "object",
       "properties": {
-        "loopClip": { "type": "boolean", "default": false },
-        "showSafeMargins": { "type": "boolean", "default": false },
-        "showOverlays": { "type": "boolean", "default": true },
-        "useProxies": { "type": "boolean", "default": true }
+        "loopClip": {
+          "type": "boolean",
+          "default": false
+        },
+        "showSafeMargins": {
+          "type": "boolean",
+          "default": false
+        },
+        "showOverlays": {
+          "type": "boolean",
+          "default": true
+        },
+        "useProxies": {
+          "type": "boolean",
+          "default": true
+        }
+      }
+    },
+    "waveforms": {
+      "type": "object",
+      "description": "Precomputed base-32 peak envelopes (0-9a-v) for offline Premiere-style audio waveforms.",
+      "properties": {
+        "bgm": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "object"
+          }
+        },
+        "sfx": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "object"
+          }
+        }
       }
     }
   },
@@ -185,24 +471,61 @@
     "transform3d": {
       "type": "object",
       "properties": {
-        "x": { "type": "number", "default": 0 },
-        "y": { "type": "number", "default": 0 },
-        "z": { "type": "number", "default": 0 },
-        "rotX": { "type": "number", "default": 0 },
-        "rotY": { "type": "number", "default": 0 },
-        "rotZ": { "type": "number", "default": 0 },
-        "scale": { "type": "number", "default": 1 },
-        "perspective": { "type": "number", "default": 900 },
-        "opacity": { "type": "number", "minimum": 0, "maximum": 1, "default": 1 }
+        "x": {
+          "type": "number",
+          "default": 0
+        },
+        "y": {
+          "type": "number",
+          "default": 0
+        },
+        "z": {
+          "type": "number",
+          "default": 0
+        },
+        "rotX": {
+          "type": "number",
+          "default": 0
+        },
+        "rotY": {
+          "type": "number",
+          "default": 0
+        },
+        "rotZ": {
+          "type": "number",
+          "default": 0
+        },
+        "scale": {
+          "type": "number",
+          "default": 1
+        },
+        "perspective": {
+          "type": "number",
+          "default": 900
+        },
+        "opacity": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1,
+          "default": 1
+        }
       }
     },
     "layerTransform": {
       "type": "object",
       "properties": {
-        "transform": { "$ref": "#/$defs/transform3d" },
-        "motion": { "type": "string" },
-        "offsetX": { "type": "number" },
-        "offsetY": { "type": "number" }
+        "transform": {
+          "$ref": "#/$defs/transform3d"
+        },
+        "motion": {
+          "type": "string"
+        },
+        "offsetX": {
+          "type": "number"
+        },
+        "offsetY": {
+          "type": "number"
+        }
       }
     }
   }
