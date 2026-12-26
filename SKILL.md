@@ -1,6 +1,6 @@
 ---
 name: studio
-description: "PRIMARY local code-driven Video Studio: beat-synced kinetic MVs (HTML/CSS/SVG + Playwright + FFmpeg), talking-head auto-edit, Mobile OS UI forensics, and 2D puppet rigs. NOT for treatments/storyboards (director), scene_spec.json (samurai), AI clip gen (lens), or Blender PBR (atelier)."
+description: "PRIMARY local code-driven Video Studio: beat-synced kinetic MVs (HTML/CSS/SVG + Playwright + FFmpeg), talking-head auto-edit, Mobile OS UI forensics, and 2D puppet rigs. Use when building/rendering code-driven videos, kinetic MVs, talking-head edits, or 2D web puppets. NOT for treatments/storyboards (director), scene_spec.json (samurai), AI clip gen (lens), or Blender PBR (atelier)."
 license: MIT
 compatibility: Python 3.10+, Node.js, Playwright, FFmpeg 6.1+
 ---
@@ -9,7 +9,7 @@ compatibility: Python 3.10+, Node.js, Playwright, FFmpeg 6.1+
 
 Complete, 100% free local code-driven video production suite (FFmpeg, `faster-whisper`, Remotion, Three.js r186+, Playwright/Canvas2D) — zero paid SaaS subscriptions or diffusion slop. **Code-First Zero-Limit Rule:** Always generate graphics, posters, previews, and visuals via local code (HTML/CSS/SVG + Playwright, Canvas2D, Three.js, or Blender `bpy`) so renders are infinite and never hit AI image 429 limits.
 - **Sibling Boundaries**: **`DIRECTOR`** owns treatments, 11-block storyboards, and 3-pass critic QA; **`SAMURAI`** owns deterministic Katana `scene_spec.json` rendering; **`LENS`** owns generative AI video (Flow/Veo/Omni/Seedance) & real-to-anime POV micro-FX; **`ATELIER`** owns headless Blender PBR; **`SONIC`** owns TTS, SFX, ducking, and `-14 LUFS` mastering.
-- **Golden Starter**: Copy [`templates/kinetic_9x16_starter.html`](templates/kinetic_9x16_starter.html) for beat-synced 9:16 HTML/CSS/SVG renders, or [`templates/previewer/`](templates/previewer/) for standalone project previews ([`references/html-project-preview-workflow.md`](references/html-project-preview-workflow.md)).
+- **Golden Starter**: [`templates/kinetic_9x16_starter.html`](templates/kinetic_9x16_starter.html) for beat-synced 9:16 HTML/CSS/SVG renders, or [`templates/previewer/`](templates/previewer/) (`index.html`, `overlay_render.html`, `previewer.css`, `previewer.js`, `state-schema.json`, `README.md`) for standalone project previews ([`references/html-project-preview-workflow.md`](references/html-project-preview-workflow.md)).
 
 ## Routing Matrix (4 Production Tracks)
 
@@ -70,6 +70,18 @@ Complete, 100% free local code-driven video production suite (FFmpeg, `faster-wh
    - **Resumable Batch Renders:** Save frame chunks/state to disk so interrupted sessions resume from the last completed frame (and keep revised exports under `-v2.mp4` without overwriting the approved take).
    - **Never Do (Seen in Real Runs):** Never run `npm audit fix --force` on Remotion/Three templates; if headless Chromium stalls or throws `spawn EFTYPE`, re-extract `chrome-headless-shell-win64.zip` cleanly rather than retrying blind. Always abort if frame `0` hits any console error or HTTP `404`.
 ---
+
+## Quick Workflow
+
+1. Copy `templates/kinetic_9x16_starter.html` (or `templates/previewer/`) and run a frame-0 preflight checking zero console/404 errors.
+2. Capture a mid-shot stills contact sheet and verify safe margins (`top >= 14%`, `bottom <= 78%`, `right >= 120px` on 9:16).
+3. Render resumable frames with BT.601→BT.709 color conversion (`30 fps` CFR for Reels, `-14 LUFS` mux).
+4. Run `python -B scripts/media_prep.py probe <out.mp4> --loudness` and inspect the final MP4 contact sheet.
+
+## Example Prompt → Output
+
+- *Prompt:* "Build a beat-synced 9:16 kinetic lyric preview from this audio and render a verified MP4."
+- *Output:* Copied `kinetic_9x16_starter.html`, inspected contact sheet PNG, `media_prep.py probe --loudness` passing, and final H.264/AAC MP4.
 
 ## Mandatory Self-Audit & Revise-Before-Delivery Gate
 
