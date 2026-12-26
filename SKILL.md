@@ -7,7 +7,7 @@ compatibility: Python 3.10+, Node.js, Playwright, FFmpeg 6.1+
 
 # AI Video Studio (Unified Director & Local Production Suite)
 
-Complete, 100% free local code-driven video production suite (FFmpeg, `faster-whisper`, Remotion, Three.js r186+, Playwright/Canvas2D) — zero paid SaaS subscriptions or diffusion slop.
+Complete, 100% free local code-driven video production suite (FFmpeg, `faster-whisper`, Remotion, Three.js r186+, Playwright/Canvas2D) — zero paid SaaS subscriptions or diffusion slop. **Code-First Zero-Limit Rule:** Always generate graphics, posters, previews, and visuals via local code (HTML/CSS/SVG + Playwright, Canvas2D, Three.js, or Blender `bpy`) so renders are infinite and never hit AI image 429 limits.
 - **Sibling Boundaries**: **`DIRECTOR`** owns treatments, 11-block storyboards, and 3-pass critic QA; **`SAMURAI`** owns deterministic Katana `scene_spec.json` rendering; **`LENS`** owns generative AI video (Flow/Veo/Omni/Seedance) & real-to-anime POV micro-FX; **`ATELIER`** owns headless Blender PBR; **`SONIC`** owns TTS, SFX, ducking, and `-14 LUFS` mastering.
 - **Golden Starter**: Copy [`templates/kinetic_9x16_starter.html`](templates/kinetic_9x16_starter.html) for beat-synced 9:16 HTML/CSS/SVG renders, or [`templates/previewer/`](templates/previewer/) for standalone project previews ([`references/html-project-preview-workflow.md`](references/html-project-preview-workflow.md)).
 
