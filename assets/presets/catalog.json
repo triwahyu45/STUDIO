@@ -8,6 +8,14 @@
       "when": "Beat-synced vertical 1080x1920 headline card with pulse ring & bar.",
       "knobs": ["title", "accent"],
       "path": "assets/presets/kinetic@1"
+    },
+    {
+      "id": "data-stat@1",
+      "title": "Editorial 9:16 Stat Card",
+      "tags": ["data", "explainer", "9:16", "stat", "research"],
+      "when": "Dark drafting-grid stat card with big tabular number, bar, and source caption.",
+      "knobs": ["label", "value", "percent", "caption", "accent"],
+      "path": "assets/presets/data-stat@1"
     }
   ]
 }

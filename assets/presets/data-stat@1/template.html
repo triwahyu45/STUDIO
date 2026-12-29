@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>{{LABEL}}</title>
+  <style>
+    :root { --bg:#0d0f0e; --ink:#f5f5f0; --muted:#9aa39f; --accent:{{ACCENT_HEX}}; }
+    * { box-sizing:border-box; margin:0; padding:0; }
+    html,body { width:1080px; height:1920px; overflow:hidden; background:var(--bg); color:var(--ink); font-family:Inter,system-ui,sans-serif; }
+    .stage {
+      position:relative; width:1080px; height:1920px; overflow:hidden;
+      background-image: linear-gradient(rgba(255,255,255,.04) 1px,transparent 1px), linear-gradient(90deg,rgba(255,255,255,.04) 1px,transparent 1px);
+      background-size: 72px 72px;
+      background-color: var(--bg);
+    }
+    .glow { position:absolute; left:50%; top:46%; width:920px; height:920px; margin:-460px 0 0 -460px; background:radial-gradient(circle,rgba({{ACCENT_RGB}},.22),transparent 62%); }
+    .card {
+      position:absolute; left:84px; right:84px; top:480px; padding:76px 68px;
+      background:#141816; border:3px solid rgba(255,255,255,.12); border-top:8px solid var(--accent);
+      border-radius:28px; box-shadow:0 30px 90px rgba(0,0,0,.45);
+    }
+    .label { font-size:28px; font-weight:800; letter-spacing:.2em; color:var(--accent); text-transform:uppercase; }
+    .value { font-size:196px; font-weight:900; letter-spacing:-.05em; line-height:1.0; margin:28px 0 36px; font-variant-numeric:tabular-nums; }
+    .track { height:26px; background:rgba(255,255,255,.1); border-radius:99px; overflow:hidden; margin-bottom:44px; }
+    .fill { height:100%; width:{{PERCENT}}%; background:var(--accent); border-radius:99px; transform-origin:left center; }
+    .caption { font-size:40px; line-height:1.35; color:var(--muted); }
+  </style>
+</head>
+<body>
+  <main class="stage">
+    <div class="glow"></div>
+    <section class="card" id="card">
+      <div class="label">{{LABEL}}</div>
+      <div class="value">{{VALUE}}</div>
+      <div class="track"><div class="fill" id="fill"></div></div>
+      <p class="caption">{{CAPTION}}</p>
+    </section>
+  </main>
+  <script>
+    const clamp=(v,a=0,b=1)=>Math.max(a,Math.min(b,v));
+    const ease=(t)=>t>=1?1:1-Math.pow(2,-10*clamp(t));
+    window.renderFrame=function(t){
+      const p=ease(t/0.65);
+      document.getElementById("card").style.transform=`translate3d(0,${((1-p)*48).toFixed(1)}px,0)`;
+      document.getElementById("card").style.opacity=p.toFixed(3);
+      document.getElementById("fill").style.transform=`scaleX(${ease((t-0.1)/0.75).toFixed(4)})`;
+    };
+    window.studioReady=true;
+    window.renderFrame(0.9);
+  </script>
+</body>
+</html>

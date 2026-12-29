@@ -115,6 +115,27 @@ class TestApplyPreset(unittest.TestCase):
             hb = hashlib.sha256((base / "b" / "preview.png").read_bytes()).hexdigest()
             self.assertNotEqual(ha, hb, "preview PNG must visibly change when knobs change")
 
+    def test_data_stat_preset_and_int_validation(self) -> None:
+        with tempfile.TemporaryDirectory() as td:
+            rc_bad, _ = run_cli("--preset", "data-stat@1", "--set", "percent=150", "--out", td)
+            self.assertEqual(rc_bad, 2)
+            out_dir = Path(td) / "stat"
+            rc, _ = run_cli(
+                "--preset", "data-stat@1",
+                "--set", "label=STORY STRUCTURE",
+                "--set", "value=93.2%",
+                "--set", "percent=93",
+                "--set", "caption=Verified on 61,608 parallel stories.",
+                "--set", "accent=#f59e0b",
+                "--out", str(out_dir),
+            )
+            self.assertEqual(rc, 0)
+            txt = (out_dir / "index.html").read_text(encoding="utf-8")
+            self.assertIn("93.2%", txt)
+            self.assertIn("width:93%", txt)
+            self.assertIn("#f59e0b", txt)
+            self.assertIn("245, 158, 11", txt)
+
 
 if __name__ == "__main__":
     unittest.main()

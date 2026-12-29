@@ -87,6 +87,17 @@ def validate_and_merge(manifest: dict[str, Any], delta: dict[str, Any]) -> dict[
                     f"{key} length must be {spec.get('min_length', 0)}..{spec.get('max_length', 10_000)}"
                 )
             effective[key] = s
+        elif ptype == "int":
+            try:
+                ival = int(val) if not isinstance(val, bool) else None
+            except (TypeError, ValueError):
+                ival = None
+            if ival is None:
+                raise ValueError(f"{key} must be int (got {val!r})")
+            lo, hi = int(spec.get("min", -10**9)), int(spec.get("max", 10**9))
+            if ival < lo or ival > hi:
+                raise ValueError(f"{key} must be in range {lo}..{hi}")
+            effective[key] = ival
         elif ptype == "hex_color":
             if not isinstance(val, str) or not HEX_RE.fullmatch(val.strip()):
                 raise ValueError(f"{key} must be #RRGGBB (got {val!r})")
@@ -105,16 +116,19 @@ def split_two_lines(title: str) -> tuple[str, str]:
 
 
 def render_html(template_text: str, effective: dict[str, Any]) -> str:
-    l1, l2 = split_two_lines(effective["title"])
-    accent = effective["accent"]
-    rgb = f"{int(accent[1:3], 16)}, {int(accent[3:5], 16)}, {int(accent[5:7], 16)}"
-    repl = {
-        "{{TITLE_PLAIN}}": html.escape(effective["title"], quote=True),
-        "{{TITLE_LINE1}}": html.escape(l1, quote=True),
-        "{{TITLE_LINE2}}": html.escape(l2, quote=True),
-        "{{ACCENT_HEX}}": accent,
-        "{{ACCENT_RGB}}": rgb,
-    }
+    repl: dict[str, str] = {}
+    if "title" in effective:
+        l1, l2 = split_two_lines(str(effective["title"]))
+        repl["{{TITLE_PLAIN}}"] = html.escape(str(effective["title"]), quote=True)
+        repl["{{TITLE_LINE1}}"] = html.escape(l1, quote=True)
+        repl["{{TITLE_LINE2}}"] = html.escape(l2, quote=True)
+    if "accent" in effective:
+        accent = str(effective["accent"])
+        repl["{{ACCENT_HEX}}"] = accent
+        repl["{{ACCENT_RGB}}"] = f"{int(accent[1:3], 16)}, {int(accent[3:5], 16)}, {int(accent[5:7], 16)}"
+    for k, v in effective.items():
+        if k not in {"title", "accent"}:
+            repl[f"{{{{{k.upper()}}}}}"] = html.escape(str(v), quote=True)
     out = template_text
     for k, v in repl.items():
         out = out.replace(k, v)
