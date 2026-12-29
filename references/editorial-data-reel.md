@@ -47,3 +47,13 @@ Use a small procedural pixel-art sprite (`#CA715B`) as a persistent eye-tracking
 - **Framed Pill Karaoke Captions (`Y ~78%`):** Single `#FFFFFF` rounded pill (`2px solid #0B0B0B`, bold black sans, `1–4` words) where the active/keyword sits inside an inner `#F6DA2B` rounded highlight box with crisp black outline.
 - **Audio & Loudness Target:** `-14.0 LUFS` (`-14.23` measured), True Peak `<= -1.5 dBTP`, ultra-tight `LRA 1.8–3.0 LU` — upfront crisp VO + tactile foley (`pop`, `tick`, `stamp slam`, `whoosh`) synced 1:1 to data morphs.
 - **Compatible Engines:** **Remotion** (`React` + `useCurrentFrame()` + lightweight 2D rigid-body debris), **Playwright + HTML/SVG**, or **HyperFrames**.
+
+---
+
+## 6. Research-Explainer Visual Metaphor Library (High-Retention Abstract Concepts)
+When explaining academic papers, data distributions, or AI vs human comparisons on dark charcoal (`#0D0F0E`), pair semantic 3-color coding (**Emerald Green** = human/original, **Amber Gold** = model bias/warning, **Neutral White/Grey** = baseline/AI) with these concrete visual metaphors:
+- **Text-Filled Violin / Density Shape:** clip real excerpt lines inside a distribution silhouette so viewers *feel* both data shape and prose texture in one glance (pair with percentile callout + horizontal mean marker).
+- **Rigid Grid vs Organic Graph:** contrast formulaic outputs (uniform orthogonal matrix) directly against varied human structure (irregular spring-node graph with branching arcs) on a split stage.
+- **Train-on-Rails Linear Track:** show predictable single-track narratives as a literal train rolling straight `Start → Middle → End`, contrasted against branching side tracks/flashback loops.
+- **Spotlight Waffle Grid (`X%` Highlight):** highlight exact share of occurrences (e.g. `88%` tiles lit amber inside a matte grid) instead of relying on dry bar charts alone.
+- **Single-Word Bottom Anchor + Overhead Lamp:** pin 1–2 spoken keyword beats beneath the visual stage on long conceptual frames so phone viewers keep pace effortlessly without dense subtitle walls.
