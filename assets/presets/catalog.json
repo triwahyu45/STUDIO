@@ -1,0 +1,13 @@
+{
+  "schema_version": 1,
+  "presets": [
+    {
+      "id": "kinetic@1",
+      "title": "Kinetic 9:16 Headline Card",
+      "tags": ["kinetic", "9:16", "reels", "shorts", "html"],
+      "when": "Beat-synced vertical 1080x1920 headline card with pulse ring & bar.",
+      "knobs": ["title", "accent"],
+      "path": "assets/presets/kinetic@1"
+    }
+  ]
+}
