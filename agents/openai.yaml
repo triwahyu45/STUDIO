@@ -1,0 +1,4 @@
+interface:
+  display_name: "STUDIO"
+  short_description: "Produce, edit, and verify video and motion deliverables."
+  brand_color: "#E84B36"
