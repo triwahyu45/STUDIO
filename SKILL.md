@@ -25,6 +25,7 @@ Complete, 100% free local code-driven video production suite (FFmpeg, `faster-wh
 | **Archival scrapbook / desk PMV loops** | [`references/scrapbook-pmv-loop-production.md`](references/scrapbook-pmv-loop-production.md) | Painter's-order parallax, zero-shimmer quotes, `HDEMUCS` sync, Reels loop |
 | **Acoustic wave-front sound animation** | [`references/acoustic-wavefront-animation.md`](references/acoustic-wavefront-animation.md) + [`scripts/wavefront_math.py`](scripts/wavefront_math.py) | Radial crest/echo ring, staggered impulses, 3-frame hit-stop, GLSL cue |
 | **Paradox Live kinetic PV system** | [`references/paradox-kinetic-video.md`](references/paradox-kinetic-video.md) | Scramble decoder, `65°` slash wipe, RGB scanline tear, 4 mood presets |
+| **Robotics / hardware reveal VFX kit** | [`references/robotics-reveal-vfx-kit.md`](references/robotics-reveal-vfx-kit.md) + **`ATELIER`** | 10 CAD-reveal FX: 3D->SVG HUD/Bezier web, halftone/Bayer strobes, 64px mosaic wipe, invert flash, LED type |
 
 ### Track 2 — Explainers, Talking-Head & Stories
 | Video Need | Primary Workflow & Reference | Key Output |
@@ -52,6 +53,7 @@ Complete, 100% free local code-driven video production suite (FFmpeg, `faster-wh
 | **Reference deconstruction & directing** | [`references/video-director-pipeline.md`](references/video-director-pipeline.md) + [`references/rea-video-forensics.md`](references/rea-video-forensics.md) + [`scripts/media_prep.py`](scripts/media_prep.py) | `yt-dlp`, `probe`/`dissect`/`ab-compare`/`tiktok`, `VIDEO.md` 4-layer forensics |
 | **Open-source video stack & benchmarks** | [`references/open-source-video-stack.md`](references/open-source-video-stack.md) | 15-repo OSS stack (`claude-shorts`, `OpenMontage`, `MotionClone`, benchmarks) |
 | **HTML-first project previewer** | [`references/html-project-preview-workflow.md`](references/html-project-preview-workflow.md) + [`templates/previewer/`](templates/previewer/) | Zero-server `Preview_Project.html`, single overwrite `output/render_final.mp4` |
+| **Beatgrid, Look Gate & 16-bit Lab** | [`references/beatgrid-lookgate-finish-lab.md`](references/beatgrid-lookgate-finish-lab.md) | STFT `beatgrid`, `motion.json` SFX, FFmpeg `look_gate` QA, 16-bit non-destructive post |
 
 ---
 
