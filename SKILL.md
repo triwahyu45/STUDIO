@@ -1,6 +1,6 @@
 ---
 name: studio
-description: "PRIMARY local code-driven Video Studio: beat-synced kinetic MVs (HTML/CSS/SVG + Playwright + FFmpeg), talking-head auto-edit, Mobile OS UI forensics, and 2D puppet rigs. Use when building/rendering code-driven videos, kinetic MVs, talking-head edits, or 2D web puppets. NOT for treatments/storyboards (director), scene_spec.json (samurai), AI clip gen (lens), or Blender PBR (atelier)."
+description: "PRIMARY local code-driven Video Studio: beat-synced kinetic MVs (HTML/SVG + Playwright + FFmpeg), talking-head auto-edit, Mobile OS UI forensics, and 2D puppet rigs. Use for code-driven videos, MVs, or talking-head edits. NOT for storyboards (director), scene_spec.json (samurai), AI clips (lens), or Blender PBR (atelier)."
 license: MIT
 compatibility: Python 3.10+, Node.js, Playwright, FFmpeg 6.1+
 ---
